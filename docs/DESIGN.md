@@ -29,7 +29,7 @@
 | --- | --- |
 | スキル (15 本) | dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、yomiyasu、utility-harness-measure、utility-session-profile |
 | subagent (3 本) | dev-impl-implementer、review-impl、tech-investigation |
-| 規約 | `guidelines/core/` の tdd・implementation・verification・design・testing・commit・investigation と `references/`、質問の形式、`guidelines/backend/` の go・rust、`guidelines/frontend/react/` |
+| 規約 | `guidelines/core/` の tdd・implementation・verification・design・testing・commit・investigation・orchestration (スキルが使う部分) と `references/`、質問の形式 (`questions.md`)、`guidelines/backend/` の go・rust、`guidelines/frontend/react/` |
 | scripts | `check-ac-coverage.ts`、`mutate-check.ts`、`subagent-format.ts`、`sync-subagents.ts` と各テスト |
 | 文書 | `README.md` (規模ごとの入口の案内)、`LICENSE-yomiyasu` |
 
@@ -48,7 +48,7 @@ dotfiles に残すもの: 個人用のスキル 36 本、fix-lsp-warnings、`gui
 決定: グローバルの指示から「実装の前に tdd などを読む」と「調査の前に investigation を読む」を消す
 理由: 実装は dev-spec・dev-impl・dev-impl-quick で行い、それぞれが規約を自分で読む。investigation は、調査報告の型 (`guidelines/core/references/doc-formats/investigation-report.md`) と同じ場所に置く。プラグインの置き場所は版ごとに変わるので、グローバルの指示から絶対パスで読めない
 
-dotfiles に残す demo-site-builder と llm-feature-design は、読んでいた規約の要点を自分の本文に書く。このリポジトリのファイルをパスで読まない。
+dotfiles に残す demo-site-builder と llm-feature-design は、開発者の手元の clone (`~/dev/github.com/skanehira/harness`) の規約を読む。dotfiles は開発者専用なので、clone の置き場所が決まっている。
 
 ## ディレクトリ構成
 
@@ -120,6 +120,16 @@ Codex の subagent は、Codex のプラグインに subagent の項目が無い
 
 sukuna は、`plugin.json` の `version` が変わったコミットを版の一覧として使う。そのため `plugin.json` は `.claude-plugin/plugin.json` から動かさない。
 
+同じ端末でも、ランタイムごとに読む版がずれることがある。読む版は次のとおり決まる。
+
+| ランタイム | スキル | subagent |
+| --- | --- | --- |
+| Claude Code | GitHub から取り込んだプラグインの版 | 同じ |
+| Codex | プラグインとして入れたときのキャッシュの版 | `drs` / `hms` で clone から生成したときの版 |
+| OpenCode | clone の作業ツリーの版 | 同じ |
+| deepseek-harness | clone の作業ツリーの版 | 使えない |
+| sukuna | 実行ごとに渡す clone の版 | 同じ |
+
 ## 改善を書き込む先
 
 決定: ハーネスを直す PR は、利用者ごとのリポジトリに出す。開発者は `skanehira/harness` をそのまま sukuna に登録し、ほかの利用者は fork か手元の clone を登録する
@@ -156,7 +166,7 @@ sukuna は、設定したこのリポジトリを起動時に clone し、その
 | ハーネス | エージェントの振る舞いを決めるスキル・subagent・規約の一式 | 開発者、sukuna の AI | 4 つのランタイムと sukuna |
 | 上流 | `skanehira/harness` | 開発者 | ほかの利用者 (fork の元) |
 | `plugin.json` の `version` | ハーネスの版 | 開発者が定期的に上げる | 端末の利用者、sukuna の版の一覧 |
-| `opencode/harness.ts` | OpenCode に skills と agents を登録するプラグイン | 移行の手順 3 | OpenCode |
+| `opencode/harness.ts` | OpenCode に skills と agents を登録するプラグイン | このリポジトリ | OpenCode |
 | Codex の subagent の TOML | `agents/*.md` から生成した Codex の形式 | `scripts/sync-subagents.ts` | Codex |
 | `<HARNESS_ROOT>` | スキル・subagent・規約の中のパスの起点になる、このリポジトリの絶対パス。subagent には依頼の本文の `HARNESS_ROOT=` の行で渡す | スキル (自分の置き場所から求める) | スキル・subagent・規約を読むエージェント |
 | `guidelines/core/questions.md` | 判断を求めるときの質問の形式 | collaboration.md から移す | dev-impl、dev-feat-spec、dev-triage、utility-harness-measure |
