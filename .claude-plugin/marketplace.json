@@ -1,0 +1,11 @@
+{
+  "name": "harness",
+  "owner": { "name": "skanehira" },
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./",
+      "description": "開発の流れ (設計・実装・レビュー・文書) のスキル・subagent・規約"
+    }
+  ]
+}
