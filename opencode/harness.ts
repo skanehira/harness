@@ -1,7 +1,3 @@
-// OpenCode V2 のプラグイン。このリポジトリの skills/ と agents/ を OpenCode に登録する。
-// OpenCode は Claude Code のプラグインの形式を読まないため、このファイルが代わりに登録する。
-// スキルには SKILL.md の絶対パスを渡す。スキルの中の <HARNESS_ROOT> は、そのパスから求める。
-
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +7,6 @@ export interface Markdown {
   body: string;
 }
 
-/** frontmatter (key: value と、>- / > / |- / | のブロック) と本文に分ける */
 export function parseMarkdown(text: string): Markdown {
   const lines = text.split("\n");
   if (lines[0] !== "---") return { meta: {}, body: text };
