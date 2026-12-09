@@ -17,7 +17,7 @@
 
 | 使う場所 | 書き方 |
 | --- | --- |
-| Claude Code でスキルを呼ぶ | `/harness:<スキル名>` (例: `/harness:dev-impl`) |
+| Claude Code と Codex でのスキルの名前 | `harness:<スキル名>` (例: Claude Code で `/harness:dev-impl`) |
 | `enabledPlugins` のキー | `harness@harness` |
 | GitHub のリポジトリ | `skanehira/harness` |
 
@@ -42,7 +42,7 @@ dotfiles に残すもの: 個人用のスキル 36 本、fix-lsp-warnings、`gui
 | 元のファイル | このリポジトリ | dotfiles |
 | --- | --- | --- |
 | documentation.md | 全体を `skills/workflow-doc-write/references/documentation.md` に置く | 「文書を書く前に workflow-doc-write を使う」の 1 行だけ |
-| orchestration.md | モデルの割り当てと委譲の判断を、使うもの (dev-impl・dev-spec・dev-feat-spec・workflow-review・utility-doc-audit・utility-session-profile・`README.md`) の本文に書く | ファイルを個人の設定として残す |
+| orchestration.md | スキルが使う部分 (モデルの割り当てと委譲の判断) を `guidelines/core/orchestration.md` に置く | ファイルを個人の設定として残す |
 | collaboration.md | 質問の形式を `guidelines/core/questions.md` に置く。完了報告の 4 点は dev-impl-quick の本文に書く | 委任の受け方・報告の粒度・企画提案の姿勢を残す |
 
 決定: グローバルの指示から「実装の前に tdd などを読む」と「調査の前に investigation を読む」を消す
@@ -92,19 +92,23 @@ Codex の subagent は、Codex のプラグインに subagent の項目が無い
 
 ## ファイルの参照
 
-決定: スキルと規約から同じリポジトリのほかのファイルを読むときと、スクリプトを実行するときは、参照する側のファイルがあるディレクトリからの相対パスで書く
-理由: プラグインの置き場所はランタイムと版ごとに変わる。スキルは起動されたときに自分の置き場所を受け取るので、相対パスを絶対パスに直せる
-採らなかった案: `${CLAUDE_PLUGIN_ROOT}` を使う (Claude Code の変数なので、ほかのランタイムでは展開されない)
+決定: スキル・subagent・規約から同じリポジトリのファイルを読むとき、スクリプトを実行するときは、`<HARNESS_ROOT>/<このリポジトリの中のパス>` で書く。`<HARNESS_ROOT>` はこのリポジトリの絶対パスである
+理由: プラグインの置き場所はランタイムと版ごとに変わる。1 つの書き方にそろえると、読む側がスキルでも subagent でも規約でも、同じように絶対パスに直せる。コード例に相対パスを書くと、プロジェクトの作業ディレクトリでそのまま実行されてしまう
+採らなかった案: `${CLAUDE_PLUGIN_ROOT}` を使う (Claude Code の変数なので、ほかのランタイムでは展開されない)。参照する側のファイルからの相対パス (subagent は自分の定義ファイルの置き場所を受け取らないので、直せない)
 
-例: `skills/dev-impl/SKILL.md` から commit の規約を読むときは `../../guidelines/core/commit.md` と書く。
+`<HARNESS_ROOT>` の値は、読む側によって次のように決まる。
 
-決定: subagent は、起動したスキルから渡されたこのリポジトリの絶対パスを起点にしてファイルを読む。スキルは subagent への依頼の本文に `HARNESS_ROOT=<このリポジトリの絶対パス>` を入れ、subagent の定義は `<HARNESS_ROOT>/guidelines/core/testing.md` の形で書く
-理由: subagent は自分の定義ファイルの置き場所を受け取らない。Codex の subagent は `~/.codex/agents/` に生成した TOML なので、定義ファイルはこのリポジトリの外にある
-採らなかった案: subagent の定義ファイルからの相対パス (Claude Code の subagent は自分の置き場所を知らず、パスを直せない)
+| 読む側 | `<HARNESS_ROOT>` の決め方 |
+| --- | --- |
+| スキル | 起動したときに渡される SKILL.md のディレクトリの 2 つ上。各 SKILL.md の冒頭にこの決め方を書く |
+| subagent | 起動したスキルが、依頼の本文の先頭に `HARNESS_ROOT=<絶対パス>` の 1 行を入れる。各 subagent の定義の冒頭に、この行を読むことと、無ければ止まることを書く |
+| 規約 | 規約を読んだスキルか subagent が持っている値を使う |
+
+例: dev-impl が commit の規約を読むときは `<HARNESS_ROOT>/guidelines/core/commit.md` と書く。dev-impl-implementer の起動の依頼は `HARNESS_ROOT=<絶対パス>` の行から始める。
 
 スクリプトは、作業ディレクトリに頼らない。スキルから実行するときの作業ディレクトリは、ランタイムによってプロジェクトのディレクトリにもスキルのディレクトリにもなる。スクリプトが読み書きする場所は、引数で受け取る。
 
-スキルと subagent を名前で起動するときは、`dev-impl` や `review-impl` のように接頭辞の無い名前で書く。Claude Code は、この名前をプラグインの名前の付いた `harness:review-impl` に読み替えて起動する。Codex と OpenCode は、接頭辞の無い名前のまま起動する。
+スキルと subagent を名前で起動するときは、`dev-impl` や `review-impl` のように接頭辞の無い名前で書く。Claude Code と Codex は、この名前をプラグインの名前の付いた `harness:review-impl` に読み替えて起動する。OpenCode は、接頭辞の無い名前のまま起動する。
 
 ## 版
 
@@ -135,7 +139,7 @@ sukuna は、設定したこのリポジトリを起動時に clone し、その
 ## 移行の順
 
 1. 「置くもの」をこのリポジトリに移し、参照を「ファイルの参照」の書き方に直す
-2. `.claude-plugin/`、`opencode/harness.ts` を作る。Codex にプラグインとして入れたときと、`opencode/harness.ts` で登録したときに、スキルからの相対パスが読めるかを確かめる
+2. `.claude-plugin/`、`opencode/harness.ts` を作る
 3. dotfiles の `agents/` から移したファイルを消し、`~/.agents/skills/` に張った移したスキルの個別の symlink を外し、各ランタイムにプラグインを入れる。`~/.claude/skills` などのディレクトリごとの symlink は残す。dotfiles に残すスキルと規約がその先にあるためである。同じスキルが 2 つ見えないよう、消すのとプラグインを入れるのは同じ変更で行う
 4. dotfiles のグローバルの指示、Codex と OpenCode の binding、fullstack-app-builder、demo-site-builder、llm-feature-design を書き換える
 5. sukuna の段階の AI の指示から、スキルの絶対パスを外す。この作業は、中止した sukuna の #77 を作り直して行う
@@ -154,7 +158,7 @@ sukuna は、設定したこのリポジトリを起動時に clone し、その
 | `plugin.json` の `version` | ハーネスの版 | 開発者が定期的に上げる | 端末の利用者、sukuna の版の一覧 |
 | `opencode/harness.ts` | OpenCode に skills と agents を登録するプラグイン | 移行の手順 3 | OpenCode |
 | Codex の subagent の TOML | `agents/*.md` から生成した Codex の形式 | `scripts/sync-subagents.ts` | Codex |
-| `HARNESS_ROOT` | subagent への依頼の本文に入れる、このリポジトリの絶対パス | subagent を起動するスキル (自分の置き場所から求める) | dev-impl-implementer、review-impl、tech-investigation |
+| `<HARNESS_ROOT>` | スキル・subagent・規約の中のパスの起点になる、このリポジトリの絶対パス。subagent には依頼の本文の `HARNESS_ROOT=` の行で渡す | スキル (自分の置き場所から求める) | スキル・subagent・規約を読むエージェント |
 | `guidelines/core/questions.md` | 判断を求めるときの質問の形式 | collaboration.md から移す | dev-impl、dev-feat-spec、dev-triage、utility-harness-measure |
 
 ## 未解決の論点
@@ -171,11 +175,12 @@ sukuna は、設定したこのリポジトリを起動時に clone し、その
 | Codex は `.claude-plugin/marketplace.json` を読み、プラグインに skills・MCP・apps・hooks を持てる。subagent の項目は無い | openai/codex のソース (`core-plugins/src/marketplace.rs`、`manifest.rs`) | 2026-12-08 |
 | OpenCode のプラグインは `ctx.skill.transform` と `ctx.agent.transform` で skills と agents を足せる | anomalyco/opencode のドキュメント「build/plugins/server」 | 2026-12-08 |
 | deepseek-harness は `~/.agents/skills`、プロジェクトの `.agents/skills`、`customSkillDirs` の `SKILL.md` を読む。`.claude/agents/*.md` を読み込む仕組みは見つからなかった | deepseek-harness の `packages/skill/skill-filesystem/README.md` と `packages/` の検索 | 2026-12-09 |
-| スキルからの相対パスで、規約を読み、スクリプトを実行できる。Claude Code はプラグイン (`--plugin-dir`) で、Codex・OpenCode・deepseek-harness はプロジェクトの `.agents/skills/` で確かめた | `/tmp` に作った PoC のスキルを `claude -p`・`codex exec`・`opencode run`・deepseek-harness の headless (DGX Spark の DeepSeek-V4.1-Flash-1017) で起動 | 2026-12-09 |
+| スキルの置き場所からの相対パス (このリポジトリでは `<HARNESS_ROOT>`) で、規約を読み、スクリプトを実行できる。Claude Code はプラグイン (`--plugin-dir`) で、Codex・OpenCode・deepseek-harness はプロジェクトの `.agents/skills/` で確かめた | `/tmp` に作った PoC のスキルを `claude -p`・`codex exec`・`opencode run`・deepseek-harness の headless (DGX Spark の DeepSeek-V4.1-Flash-1017) で起動 | 2026-12-09 |
 | deepseek-harness は、スキルを読み込むときに「Base directory for this skill: <スキルのディレクトリ>」と、相対パスをそこから解決する指示をモデルに渡す | 同上の実行の `skill` のツールの結果 | 2026-12-09 |
 | subagent は自分の定義ファイルの置き場所を受け取らない (Claude Code)。スキルから `HARNESS_ROOT` を渡せば、Claude Code・Codex (`~/.codex/agents/` の TOML)・OpenCode (`.opencode/agents/`) の subagent が規約を読み、スクリプトを実行できる | 同上 | 2026-12-09 |
 | 接頭辞の無い名前で書いた subagent を、Claude Code は `<プラグイン名>:<名前>` で、Codex と OpenCode は名前のまま起動した | 同上 | 2026-12-09 |
 | スキルから実行したスクリプトの作業ディレクトリは、Claude Code・Codex・deepseek-harness ではプロジェクトのディレクトリ、OpenCode ではスキルのディレクトリだった | 同上 | 2026-12-09 |
 | Agent SDK の `settings` で `enabledPlugins` の 1 キーを `false` にすると、そのプラグインは読み込まれない。`plugins` で同じ名前のプラグインを渡すと、無効にしなくても渡した方だけが読み込まれる | Agent SDK 0.3.332 の `query()` の init のメッセージの `plugins` | 2026-12-09 |
-| Codex にプラグインとして入れたとき、OpenCode の `opencode/harness.ts` で登録したときに、スキルからの相対パスが読めるか | 「移行の順」の 2 で確かめる | 未確認 |
+| Codex はプラグインを `~/.codex/plugins/cache/<marketplace>/<プラグイン>/<version>/` にディレクトリごと写し、スキルを `<プラグイン名>:<スキル名>` の名前で並べる。写した先でも `<HARNESS_ROOT>` で規約とスクリプトに届き、`~/.codex/agents/` の subagent も動いた | PoC のプラグインを `codex plugin marketplace add <ローカルのパス>` と `codex plugin add` で入れて `codex exec` で起動 | 2026-12-09 |
+| OpenCode に `opencode/harness.ts` で登録したスキルと subagent が動き、`<HARNESS_ROOT>` で規約とスクリプトに届いた | PoC のプラグインをプロジェクトの `.opencode/plugins/` から読み込ませて `opencode run` で起動 | 2026-12-09 |
 | `version` を上げないまま merge したコミットを、端末のプラグインの更新が取り込むか | Claude Code の公式ドキュメント「plugins/loading」は、`version` があればそれを版にすると書く。取り込みの挙動は書かれていない | 未確認 |
