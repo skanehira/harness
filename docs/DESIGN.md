@@ -92,15 +92,19 @@ Codex の subagent は、Codex のプラグインに subagent の項目が無い
 
 ## ファイルの参照
 
-決定: スキル・subagent・規約から同じリポジトリのほかのファイルを読むときと、スクリプトを実行するときは、参照する側のファイルがあるディレクトリからの相対パスで書く
-理由: プラグインの置き場所はランタイムと版ごとに変わる。相対パスなら、どのランタイムでも同じ書き方で済む
+決定: スキルと規約から同じリポジトリのほかのファイルを読むときと、スクリプトを実行するときは、参照する側のファイルがあるディレクトリからの相対パスで書く
+理由: プラグインの置き場所はランタイムと版ごとに変わる。スキルは起動されたときに自分の置き場所を受け取るので、相対パスを絶対パスに直せる
 採らなかった案: `${CLAUDE_PLUGIN_ROOT}` を使う (Claude Code の変数なので、ほかのランタイムでは展開されない)
 
 例: `skills/dev-impl/SKILL.md` から commit の規約を読むときは `../../guidelines/core/commit.md` と書く。
 
-この決定は、「PoC の計画」の 3 つの確認が 4 つのランタイムで通ることを前提にする。通らないランタイムがあったときの代わりの書き方は「未解決の論点」に置く。
+決定: subagent は、起動したスキルから渡されたこのリポジトリの絶対パスを起点にしてファイルを読む。スキルは subagent への依頼の本文に `HARNESS_ROOT=<このリポジトリの絶対パス>` を入れ、subagent の定義は `<HARNESS_ROOT>/guidelines/core/testing.md` の形で書く
+理由: subagent は自分の定義ファイルの置き場所を受け取らない。Codex の subagent は `~/.codex/agents/` に生成した TOML なので、定義ファイルはこのリポジトリの外にある
+採らなかった案: subagent の定義ファイルからの相対パス (Claude Code の subagent は自分の置き場所を知らず、パスを直せない)
 
-スキルと subagent を名前で起動する書き方は、PoC で各ランタイムの名前の解決を確かめてから決める。Claude Code では、プラグインのスキルは `/harness:<スキル名>` で呼ぶ。
+スクリプトは、作業ディレクトリに頼らない。スキルから実行するときの作業ディレクトリは、ランタイムによってプロジェクトのディレクトリにもスキルのディレクトリにもなる。スクリプトが読み書きする場所は、引数で受け取る。
+
+スキルと subagent を名前で起動するときは、`dev-impl` や `review-impl` のように接頭辞の無い名前で書く。Claude Code は、この名前をプラグインの名前の付いた `harness:review-impl` に読み替えて起動する。Codex と OpenCode は、接頭辞の無い名前のまま起動する。
 
 ## 版
 
@@ -124,27 +128,18 @@ sukuna は、`plugin.json` の `version` が変わったコミットを版の一
 
 sukuna は、設定したこのリポジトリを起動時に clone し、そのパスを Agent SDK の `plugins` で渡す。
 
-- 端末用に入れたプラグインも、ユーザー設定から読み込まれる。同じスキルが 2 つ見えるのを防ぐため、sukuna は実行ごとに Agent SDK の `settings` で `enabledPlugins` の `harness@harness` を `false` にする
+- 端末用に入れたプラグインも、ユーザー設定から読み込まれる。同じスキルが 2 つ見えるのを防ぐため、sukuna は実行ごとに Agent SDK の `settings` で `enabledPlugins` の `harness@harness` を `false` にする。`plugins` で渡したプラグインと、入れたプラグインの名前が同じときは、渡した方だけが読み込まれる。`enabledPlugins` の指定は、名前が違う版を入れていたときの備えである
 - `settingSources` からユーザー設定は外さない。外すと、ユーザーの CLAUDE.md とほかの設定も読まれなくなる
 - 版を戻すときは、選んだ版のコミットを読み取り専用の作業ツリーに展開して渡す。戻す画面と記録の仕方は sukuna の設計書に書く
 
 ## 移行の順
 
-1. 相対パスの参照を、Claude Code・Codex・OpenCode・deepseek-harness で読めるかを PoC で確かめる (「PoC の計画」)
-2. 「置くもの」をこのリポジトリに移し、参照を相対パスと `/harness:<スキル名>` に書き換える
-3. `.claude-plugin/`、`opencode/harness.ts` を作る
+1. deepseek-harness で、スキルからの相対パスの参照が読めるかを確かめる
+2. 「置くもの」をこのリポジトリに移し、参照を「ファイルの参照」の書き方に直す
+3. `.claude-plugin/`、`opencode/harness.ts` を作る。Codex にプラグインとして入れたときと、`opencode/harness.ts` で登録したときに、スキルからの相対パスが読めるかを確かめる
 4. dotfiles の `agents/` から移したファイルを消し、`~/.agents/skills/` に張った移したスキルの個別の symlink を外し、各ランタイムにプラグインを入れる。`~/.claude/skills` などのディレクトリごとの symlink は残す。dotfiles に残すスキルと規約がその先にあるためである。同じスキルが 2 つ見えないよう、消すのとプラグインを入れるのは同じ変更で行う
 5. dotfiles のグローバルの指示、Codex と OpenCode の binding、fullstack-app-builder、demo-site-builder、llm-feature-design を書き換える
 6. sukuna の段階の AI の指示から、スキルの絶対パスを外す。この作業は、中止した sukuna の #77 を作り直して行う
-
-## PoC の計画
-
-| 確かめること | やり方 | 通る条件 |
-| --- | --- | --- |
-| スキルからの相対パス | 規約のファイルを相対パスで読み、同梱のスクリプトを相対パスで実行するだけのスキルを 1 本作り、4 つのランタイムで起動する。プロジェクトのディレクトリを作業ディレクトリにして起動する | 4 つとも、規約の中身を答え、スクリプトの出力を返す |
-| subagent からの相対パス | 同じことをする subagent を 1 本作り、スキルから起動する。deepseek-harness は subagent を使えないので除く | 3 つとも、規約の中身とスクリプトの出力を返す |
-| 名前の解決 | 上のスキルと subagent を名前で起動する | 各ランタイムで、起動できた名前の書き方を記録する |
-| `enabledPlugins` の上書き | sukuna と同じく `plugins` で clone を渡し、`settings` で `harness@harness` を `false` にして起動する | init のメッセージの `plugins` に `harness` が 1 件だけ出る |
 
 ## 依存
 
@@ -160,11 +155,12 @@ sukuna は、設定したこのリポジトリを起動時に clone し、その
 | `plugin.json` の `version` | ハーネスの版 | 開発者が定期的に上げる | 端末の利用者、sukuna の版の一覧 |
 | `opencode/harness.ts` | OpenCode に skills と agents を登録するプラグイン | 移行の手順 3 | OpenCode |
 | Codex の subagent の TOML | `agents/*.md` から生成した Codex の形式 | `scripts/sync-subagents.ts` | Codex |
+| `HARNESS_ROOT` | subagent への依頼の本文に入れる、このリポジトリの絶対パス | subagent を起動するスキル (自分の置き場所から求める) | dev-impl-implementer、review-impl、tech-investigation |
 | `guidelines/core/questions.md` | 判断を求めるときの質問の形式 | collaboration.md から移す | dev-impl、dev-feat-spec、dev-triage、utility-harness-measure |
 
 ## 未解決の論点
 
-- 相対パスの PoC が通らないランタイムがあったときの、代わりの参照の書き方
+なし。
 
 ## 依拠する外部事実
 
@@ -176,5 +172,10 @@ sukuna は、設定したこのリポジトリを起動時に clone し、その
 | Codex は `.claude-plugin/marketplace.json` を読み、プラグインに skills・MCP・apps・hooks を持てる。subagent の項目は無い | openai/codex のソース (`core-plugins/src/marketplace.rs`、`manifest.rs`) | 2026-12-08 |
 | OpenCode のプラグインは `ctx.skill.transform` と `ctx.agent.transform` で skills と agents を足せる | anomalyco/opencode のドキュメント「build/plugins/server」 | 2026-12-08 |
 | deepseek-harness は `~/.agents/skills`、プロジェクトの `.agents/skills`、`customSkillDirs` の `SKILL.md` を読む。`.claude/agents/*.md` を読み込む仕組みは見つからなかった | deepseek-harness の `packages/skill/skill-filesystem/README.md` と `packages/` の検索 | 2026-12-09 |
-| 相対パスの参照と名前の解決が各ランタイムで通るか、`enabledPlugins` の 1 キーの `false` がユーザー設定に勝つかは、PoC で確かめる | 「PoC の計画」 | 未確認 |
+| スキルからの相対パスで、規約を読み、スクリプトを実行できる。Claude Code はプラグイン (`--plugin-dir`) で、Codex と OpenCode はプロジェクトの `.agents/skills/` で確かめた | `/tmp` に作った PoC のスキルを `claude -p`・`codex exec`・`opencode run` で起動 | 2026-12-09 |
+| subagent は自分の定義ファイルの置き場所を受け取らない (Claude Code)。スキルから `HARNESS_ROOT` を渡せば、Claude Code・Codex (`~/.codex/agents/` の TOML)・OpenCode (`.opencode/agents/`) の subagent が規約を読み、スクリプトを実行できる | 同上 | 2026-12-09 |
+| 接頭辞の無い名前で書いた subagent を、Claude Code は `<プラグイン名>:<名前>` で、Codex と OpenCode は名前のまま起動した | 同上 | 2026-12-09 |
+| スキルから実行したスクリプトの作業ディレクトリは、Claude Code と Codex ではプロジェクトのディレクトリ、OpenCode ではスキルのディレクトリだった | 同上 | 2026-12-09 |
+| Agent SDK の `settings` で `enabledPlugins` の 1 キーを `false` にすると、そのプラグインは読み込まれない。`plugins` で同じ名前のプラグインを渡すと、無効にしなくても渡した方だけが読み込まれる | Agent SDK 0.3.332 の `query()` の init のメッセージの `plugins` | 2026-12-09 |
+| deepseek-harness でスキルからの相対パスが読めるか。Codex にプラグインとして入れたとき、OpenCode の `opencode/harness.ts` で登録したときに読めるか | 「移行の順」の 1 と 3 で確かめる | 未確認 |
 | `version` を上げないまま merge したコミットを、端末のプラグインの更新が取り込むか | Claude Code の公式ドキュメント「plugins/loading」は、`version` があればそれを版にすると書く。取り込みの挙動は書かれていない | 未確認 |
