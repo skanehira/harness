@@ -181,3 +181,7 @@ dev-spec の各フェーズ手順書は [dev-spec/references/](./skills/dev-spec
 - **必ずしも全フェーズを使う必要はない** — dev-spec はクイックモード・部分実行・途中再開に対応
 - **PoC 検証は不確実性がある場合のみ発火** — 技術的不確実性が無ければ自動スキップ
 - **設計の正本は docs 側** — issue は docs を参照するだけで、転記・同期の機構は無い。機能の設計を知りたければ `docs/design/features/<機能名>.md` を読む (ローカルで AI に聞くときもここを指す)。人が仕様の概要を知りたいときは `docs/design/OVERVIEW.md` と、各機能設計書の「何を作るか」を読む
+
+## ライセンス
+
+MIT ([LICENSE](LICENSE))。`skills/yomiyasu/` は [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) からの vendor で、上流のライセンスに従う。出典とライセンスの全文は [LICENSE-yomiyasu](LICENSE-yomiyasu) にある。
