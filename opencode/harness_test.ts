@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { join } from "jsr:@std/path@1";
-import { createPlugin, parseMarkdown, readAgents, readSkills } from "./harness.ts";
+import { createPlugin, parseMarkdown } from "./harness.ts";
 
 async function makeHarness(): Promise<string> {
   const root = await Deno.makeTempDir();
@@ -27,21 +27,6 @@ Deno.test("frontmatter と本文を分けて読む", () => {
 Deno.test("折り返しのブロック (>-) の値を 1 行にまとめる", () => {
   const md = parseMarkdown("---\nname: a\ndescription: >-\n  一行目\n  二行目\nmodel: opus\n---\nbody\n");
   assertEquals(md.meta, { name: "a", description: "一行目 二行目", model: "opus" });
-});
-
-Deno.test("SKILL.md のあるディレクトリだけをスキルとして読み、SKILL.md の絶対パスを持たせる", async () => {
-  const root = await makeHarness();
-  const skills = await readSkills(join(root, "skills"));
-  assertEquals(skills.map((s) => s.name), ["dev-impl"]);
-  assertEquals(skills[0].description, "実装ループ");
-  assertEquals(skills[0].path, join(root, "skills", "dev-impl", "SKILL.md"));
-  assertEquals(skills[0].content.startsWith("# dev-impl"), true);
-});
-
-Deno.test("agents/*.md を subagent として読む", async () => {
-  const root = await makeHarness();
-  const agents = await readAgents(join(root, "agents"));
-  assertEquals(agents, [{ name: "review-impl", description: "統合レビュワー", system: "レビューする\n" }]);
 });
 
 Deno.test("setup はハーネスのスキルを足し、subagent を subagent の形で登録する", async () => {

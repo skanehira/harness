@@ -215,8 +215,7 @@ def harness_revision(root=HARNESS_ROOT):
 
 
 def child_command(prompt, model, harness_root=HARNESS_ROOT):
-    # 計測するのは、このスクリプトがあるハーネスの作業ツリーである。端末に入れたプラグインと
-    # 名前が同じなので、--plugin-dir で渡した方だけが読み込まれる
+    # 端末に入れたプラグインと名前が同じなので、--plugin-dir で渡した方だけが読み込まれる
     return ["claude", "-p", prompt, "--model", model,
             "--settings", json.dumps(pinned_settings(model)),
             "--plugin-dir", str(harness_root),

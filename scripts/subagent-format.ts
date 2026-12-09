@@ -9,7 +9,7 @@
  * - `tools` は Codex に対応キーが無く、OpenCode は真偽値マップなので形式が違う
  * - `model` は Codex では実モデル名が要り alias が使えない。OpenCode も `provider/model-id`
  *   の形を要求する。世代交代に追従できないので生成物には書かない (Codex で固定したければ
- *   `agents/bindings/codex/config.toml` の `[agents] default_subagent_model` に 1 箇所書く)
+ *   Codex の設定 `~/.codex/config.toml` の `[agents] default_subagent_model` に 1 箇所書く)
  * - `context: fork` に相当する概念はどちらにも無い
  * - `name` は OpenCode では出さない。OpenCode は subagent 名をファイルパスから決めるため
  *   (packages/opencode/src/config/agent.ts の configEntryNameFromPath)
