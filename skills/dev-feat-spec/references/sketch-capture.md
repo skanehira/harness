@@ -1,15 +1,56 @@
-# UI スケッチを直して画面のスクリーンショットを PR に載せる
+# UI スケッチを撮影して会話と設計 PR で見せる
 
 - 種別: 手順書
-- 読み手: 設計 PR を出す dev-feat-spec (設計モードの手順 4・6・7、直しのモードの手順 3〜5)
-- 生成するもの: `docs/design/UI_SKETCH.html` の変更と、変更前・変更後の画面の png (`<SCRATCH>/issue-<N>/screens/`)
-- 消費者: 設計 PR をレビューする人 (PR の本文「画面の変化」で画像を見る)、手順 6 の検査の subagent
+- 読み手: dev-feat-spec で UI/UX を提案するエージェント
+- 生成するもの: UI スケッチと、提案する画面のスクリーンショット (PNG)
+- 消費者: 会話で案を選ぶ開発者、設計 PR をレビューする人、設計を検査する subagent
 
-設計で画面が変わるときは、`docs/design/UI_SKETCH.html` を設計どおりに直し、変わる画面の変更前と変更後をスクリーンショットにして PR の本文に貼る。レビューする人は、設計書を読まずに見た目の変化を画像でつかめる。テキストの図は全角と罫線の表示幅で崩れて読みにくいので使わない。画像の添付は `workflow-create-pr` と同じく `gh pr create --attach` で行う。
+会話では案を選ぶための画像を質問に添える。設計 PR では変更前と変更後の画像を本文に貼る。どちらも UI スケッチをブラウザで描画して撮る。
+
+## 会話で UI/UX を提案する
+
+対話のモードでは、開発者に判断を求める前に画面を撮る。issue 番号や `gh` は要らない。「使えるか確かめる」以降の PR 用の手順は、ここで参照する箇所だけを使う。
+
+1. 提案用の HTML と画像はリポジトリの外に置く。作業用のディレクトリが無ければ `SCRATCH=$(mktemp -d)` で作る。以降の `<SCRATCH>` はその絶対パスに置き換える
+2. `docs/design/UI_SKETCH.html` を `<SCRATCH>/UI_SKETCH.html` に写し、変更前の画面を残して案ごとに画面を作る。スケッチが無ければ、既存画面の部品や文言に合わせて、提案する部分だけを `<SCRATCH>/UI_SKETCH.html` に描く。どちらも「スケッチの口」に従って画面 ID を付け、架空のデータを使う
+3. 判断に必要な違いが分かる範囲を撮る。配置を比べるなら同じデータと幅で各案を、幅による切り替えなら広いときと狭いときを撮る。操作の流れを変えるなら、例えば「商品を追加」を押す前と、入力欄が開いた後を順に見せる
+
+   撮影ごとに、案・状態・幅を区別できるファイル名を付ける。次の例では、幅で表示を切り替える案 (`list`) を 640 px と 368 px で撮る。4 列に固定する案 (`list-fixed`) は狭いときだけ表示が異なるので、368 px で撮る。
+
+   ```bash
+   mkdir -p <SCRATCH>/screens
+   <HARNESS_ROOT>/skills/dev-feat-spec/scripts/capture-sketch.sh <SCRATCH>/UI_SKETCH.html list <SCRATCH>/screens/list-wide.png --width 640
+   <HARNESS_ROOT>/skills/dev-feat-spec/scripts/capture-sketch.sh <SCRATCH>/UI_SKETCH.html list <SCRATCH>/screens/list-narrow.png --width 368
+   <HARNESS_ROOT>/skills/dev-feat-spec/scripts/capture-sketch.sh <SCRATCH>/UI_SKETCH.html list-fixed <SCRATCH>/screens/list-fixed-narrow.png --width 368
+   ```
+
+4. 撮った画像をすべて開き、提案どおりの箇所が写り、表示に崩れがないことを確かめる。失敗したら「4. 変更後を撮る」の表を見て直し、撮り直す。撮れないときは、どの画面を撮れなかったかと原因を伝える。存在しないパスは書かない
+5. 確認点ごとに、何を決めたいか、推奨案とその理由、別の案との違いを短く書く。画像で分からない動きも説明する。質問と同じメッセージに、開いて確かめた PNG の絶対パスを次の例のように書く。回答では画像をコードブロックに入れない
+
+```markdown
+**Q1　一覧の幅に合わせて表示を切り替えますか？**
+
+**A（推奨）幅に合わせて切り替える**
+
+広いときは 4 列で表示します。狭いときは作業名を長く読めるように、状態・回数・開始時刻を作業名の下に並べます。
+境目をドラッグしても、選んだ作業と先頭に見えている行は変わりません。
+
+![広い幅での 4 列表示](/abs/scratch/screens/list-wide.png)
+
+![狭い幅での 2 段表示](/abs/scratch/screens/list-narrow.png)
+
+**B　常に 4 列で表示する**
+
+広いときは A と同じです。狭いときも一度に多くの行を見られますが、作業名が短く切れます。
+
+![狭い幅での 4 列表示](/abs/scratch/screens/list-fixed-narrow.png)
+```
+
+会話に出した画像は、後から開けるように残す。案を直したら別名で撮り、前の画像を上書きしない。画像のローカルパスは会話だけに書き、設計書や issue、公開する PR には残さない。
 
 ## 使えるか確かめる
 
-このファイルのコマンドは、相対パスを作業用の worktree の最上位から解く。`cd "$WT" && …` の形で実行する (SKILL.md「作業用の worktree を作る」)。
+設計 PR の作業は、作業用の worktree の最上位で行う。コマンドは `cd "$WT" && …` の形で実行する (SKILL.md「作業用の worktree を作る」)。
 
 ```bash
 ls docs/design/UI_SKETCH.html
