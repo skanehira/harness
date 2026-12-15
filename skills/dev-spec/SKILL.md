@@ -276,7 +276,7 @@ B: このセッションで続行 — このセッションのまま、あなた
 - TDD ルール: `<HARNESS_ROOT>/guidelines/core/tdd.md`
 - 設計原則: `<HARNESS_ROOT>/guidelines/core/design.md`
 - テスト方針: `<HARNESS_ROOT>/guidelines/core/testing.md`
-- 文書を書く手順: `<HARNESS_ROOT>/skills/workflow-doc-write/SKILL.md`。フェーズ 6・7 の設計書は、その手順 1〜7 で書く (監査はフェーズ 8 の設計チェックが行う)
+- 文書を書く手順: `<HARNESS_ROOT>/skills/workflow-doc-write/SKILL.md`。フェーズ 6・7 の設計書は、その手順 1〜7 で書く (監査はフェーズ 8 の設計チェックが行う)。手順 4 の yomiyasu の推敲は省かない
 
 ## 関連スキル・エージェント
 
