@@ -378,6 +378,7 @@ jq -s '{base_sha: .[0].base_sha, focus: .[0].focus,
   findings: (map(.findings) | add),
   coverage: {scope: (map(.coverage.scope) | add), scanned: (map(.coverage.scanned) | add),
              unscanned: (map(.coverage.unscanned) | add)},
+  excluded: (map(.excluded // []) | add),
   checked: (.[0].checked + {docs_read: (map(.checked.docs_read) | add | unique)})}' \
   <SCRATCH>/r1part-<N>-1.json <SCRATCH>/r1part-<N>-2.json ... > <SCRATCH>/review-<N>-r1.json
 ```
@@ -675,6 +676,7 @@ CI を最大 60 分待つので、Bash ツールの上限 (600000 ms) を超え�
 - CI: <pass (check 名の列挙) / なし (checks 未登録)>
 - レビュー: <ラウンド数> 周 (直した指摘: high <h> 件・medium <m> 件・後の issue に引き継いだ指摘 <c> 件)<r5 の後に `coverage.unscanned` が残っていれば「未走査: <範囲>」>
 - issue にした指摘: <`#<作った番号>` と指摘の件数。なければ「なし」>
+- 稀な条件として対象外にしたもの: <各ラウンドの review JSON の `excluded` の件数と、条件の要約。なければ「なし」>
 - 設計判断・docs 更新: <design_decisions / docs_updates の要約、なければ「なし」>
 ```
 

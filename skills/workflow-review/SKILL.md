@@ -62,6 +62,7 @@ report JSON を読み、severity 順に表示する:
   decision <n> 件: <人の決定が要るもの>
   preexisting <n> 件: <差分が触っていないファイルにある、前からある不具合>
   検査範囲: tests_run=<>, docs_read=<>, e2e=<>
+  対象外 (稀な条件) <n> 件: <各 1 行: file:line 条件と理由。直さない>
 ```
 
 findings 0 件なら `checked` の内容とともに「指摘なし」と報告する。
