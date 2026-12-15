@@ -36,4 +36,4 @@ Tidy First (<HARNESS_ROOT>/guidelines/core/tdd.md) に基づき、subject に変
 - 各コミットは機能を壊さずに元に戻せること
 - 作業中のコードをコミットしない
 - 関心事が複数混在する場合 (例: feat + docs + test) は、関心事ごとに個別にコミットする
-- 形式違反や、末尾の帰属表記とセッションの指示との食い違いに気付いたら、push 前なら `git commit --amend` で直す (尋ねるかどうかの基準は `<HARNESS_ROOT>/guidelines/core/questions.md` の先頭の項目)。push 済みのものは書き換えず、次のコミットから守る
+- 形式違反や、末尾の帰属表記とセッションの指示との食い違いに気付いたら、push 前なら `git commit --amend` で直す。尋ねるかの基準は `<HARNESS_ROOT>/guidelines/core/questions.md`「開発者に聞くのは、開発者が選ばないと決まらないことだけにする」である。push 済みのものは書き換えず、次のコミットから守る
