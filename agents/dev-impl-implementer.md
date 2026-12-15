@@ -139,7 +139,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
 親は PR の本文に「動作確認」節を作り、ここで取った証跡を載せる (`workflow-create-pr` が埋め込み、スクリーンショットを添付する)。取り方は `evidence.md` に従う。
 
 1. `evidence_dir` の中身を消す
-2. **画面に触れる issue**: 手順 2 の golden path E2E の各状態で `evidence.md` のヘルパー `capture` を呼ぶ (ヘルパーが無ければ `evidence.md` のコードで作る)。`E2E_EVIDENCE_DIR=<evidence_dir>/screens` を付けて**golden path の spec だけ**をリトライ 0 回で実行し、生成された png を `Read` で開いて、書いた状態の画面が写っていることを確かめる。全 spec を環境変数付きで回さない (他の機能の画像が混ざる)
+2. **画面に触れる issue**: 手順 2 の golden path E2E の各状態で `evidence.md` のヘルパー `capture` を呼ぶ (ヘルパーが無ければ `evidence.md` のコードで作る)。`E2E_EVIDENCE_DIR=<evidence_dir>/screens` を付けて**golden path の spec だけ**をリトライ 0 回で実行し、生成された png を `Read` で開いて、書いた状態の画面が写っていることを確かめる。全 spec を環境変数付きで回さない (他の機能の画像が混ざる)。**変更の核になる表示** (この issue で新しく出る表示や変わる表示。例: 整形した発言・新しい数値の欄) が、少なくとも 1 枚に写っていることも確かめる。写っていなければ、golden path の入力 (台本のデータ。例: 表示に要る値が応答に含まれない) か撮る時点を直して撮り直す。そのための E2E は増やさない。結果は報告の `evidence.core_display` に書く
 3. **HTTP API を追加・変更した issue**: dev server を起動し、成功 1 件と主要な失敗 1〜2 件を `curl -sS -i` で実行して `<evidence_dir>/api/` に書く。秘密のマスクと検出は `evidence.md` の手順どおりに行い、検出コマンドが何も出さないことを確かめる
 4. `<evidence_dir>/manifest.json` を書く。`captured_mode` には今回の `mode` を入れる。画面も API も無い issue でも、両方を空配列にして `note` に理由を書いた `manifest.json` を書く
 
@@ -197,7 +197,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
     "notes": ""
   },
   "ui_evidence": { "screenshots": ["<生成された png の絶対パス>"], "widths": [0], "note": "UI に触れない場合は screenshots を空配列にし note に理由" },
-  "evidence": { "manifest_path": "<evidence_dir>/manifest.json" }
+  "evidence": { "manifest_path": "<evidence_dir>/manifest.json", "core_display": { "shown": true, "what": "<変更の核になる表示>", "file": "<それが写った screens[].file>", "reason": "<shown が false のときだけ。画面に触れない / 動線外の変更 / E2E 対象動線: なし / 直しても写せなかった理由>" } }
 }
 ```
 

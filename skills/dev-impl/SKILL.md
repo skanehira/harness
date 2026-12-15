@@ -301,6 +301,7 @@ evidence_dir: <SCRATCH>/evidence-<N>
 - `sh <HARNESS_ROOT>/skills/dev-impl/scripts/added-comments.sh "$WORK_DIR" "$BASE_SHA"` を親が実行し、出力の `<パス>:<行番号>` が `self_review.comments.kept` の `at` と過不足なく一致する。終了コードが 0 でなければ照合できないので、原因を直して実行し直す
 - `evidence.manifest_path` の `manifest.json` があり、その `captured_mode` が今回起動した `mode` と一致し、`screens[].file` と `api[].file` の全パスが実在する (`ls` で確かめる)。実在しないパスを 2.4 手順 3 に渡すと添付が失敗し、本文にローカルのパスが残る。画面と API が両方とも空なら `note` に理由が書かれていること
 - UI に触れる issue でプロジェクトが視覚テストを持つ場合は、加えて `ui_evidence.screenshots` が空でないこと (implementer が自分で画像を見た記録)。親は画像を開かない。画像を開いて見るのは implementer だけである
+- 画面に触れる issue では、`evidence.core_display.shown` が true で、`file` が `screens[].file` のどれかであること。ビルド・lint・単体テストが green でも、この確認は省かない。false でよいのは、`reason` が動線外の変更か `E2E 対象動線: なし` で、`manifest.json` の `note` にも同じことが書かれているときだけである (`note` は PR 本文の補足に載る)。それ以外の false は検収落ちとして扱う。再起動しても写らなければ、PR を作らずに 2.6 へ駐車し、写せない理由を駐車コメントに書く
 
 検収に落ちた報告の扱い:
 
