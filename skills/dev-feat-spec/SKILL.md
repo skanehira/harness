@@ -14,7 +14,7 @@ description: >-
   「needs-design の issue を設計して」「機能追加の設計 PR を出して」「issue の修正方針を書いて」
   「この設計 PR を直して」「この機能を一緒に設計して issue にして」などで起動する。新規開発の初期段階 (ユーザーストーリーから作る) は /dev-spec を使う。
 argument-hint: "[issue 番号 | PR 番号 | 要望の文。省略時は needs-design の全件]"
-allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, AskUserQuestion
+allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, AskUserQuestion, Skill
 ---
 
 # dev-feat-spec — 機能追加の設計ループ
@@ -206,7 +206,7 @@ issue の本文を、/dev-impl が読む形に書き直した下書きを作る 
 
 開発者が会話で `/dev-feat-spec <要望の文>` と起動したときに使う。開発者に質問しながら設計し、確認点を見せて issue を作ってよいかを確かめる。答えを得てから、設計書を既定ブランチに入れて設計済みの issue を作る。
 
-**画面の追加や、見た目・操作の流れの変更を提案するときは、スクリーンショットを添える。** 各案の説明のすぐ下に `![画面名と状態](/実際の絶対パス.png)` を書く。Codex や Claude Code のターミナルで画像が表示されなくても、回答にはこの Markdown の画像記法を使う。
+**画面の追加や、見た目・操作の流れの変更を提案するときは、スクリーンショットを添える。** 各案の説明のすぐ下に `![画面名と状態](/実際の絶対パス.png)` を書く。Codex や Claude Code のターミナルで画像が表示されなくても、回答にはこの Markdown の画像記法を使う。撮る前に、ux-heuristics での評価と frontend-design での作り込みを、この順で行う (`references/sketch-capture.md`「会話で UI/UX を提案する」の手順 3。起動のしかたは `<HARNESS_ROOT>/skills/dev-spec/references/ui-sketch.md`「ux-heuristics の起動のしかた」「frontend-design の起動のしかた」)。
 
 決定: 要望の文で起動したら、質問しながら設計し、issue を作る前に開発者の確認を取る
 理由: 要望の文で起動した開発者は、その会話にいて答えられる。質問せずに設計して設計済みの issue を作ると、開発者が設計を見ないまま実装が始まる
