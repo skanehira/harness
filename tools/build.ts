@@ -27,6 +27,10 @@ function splitFrontmatter(text: string): { data: Record<string, unknown>; body: 
   if (!m) throw new Error("frontmatter が無い");
   const data = yaml.load(m[1]);
   if (typeof data !== "object" || data === null) throw new Error("frontmatter が辞書ではない");
+  for (const key of ["name", "description"]) {
+    const value = (data as Record<string, unknown>)[key];
+    if (typeof value !== "string" || value === "") throw new Error(`frontmatter に ${key} が無い`);
+  }
   return { data: data as Record<string, unknown>, body: text.slice(m[0].length) };
 }
 

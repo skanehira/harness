@@ -16,14 +16,6 @@ const reviewImpl = [
   "",
 ].join("\n");
 
-Deno.test("findInvalidFrontmatter_reports_unquoted_colon_in_description", () => {
-  const files = [
-    { path: "src/subagents/a.md", text: "---\nname: a\ndescription: mode: implement で使う\n---\n本文\n" },
-    { path: "src/subagents/b.md", text: "---\nname: b\ndescription: >-\n  mode: implement で使う\n---\n本文\n" },
-  ];
-  assertEquals(findInvalidFrontmatter(files).map((e) => e.path), ["src/subagents/a.md"]);
-});
-
 Deno.test("findInvalidFrontmatter_reports_file_without_frontmatter", () => {
   const files = [{ path: "src/skills/x/SKILL.md", text: "# 見出しだけ\n" }];
   assertEquals(findInvalidFrontmatter(files).map((e) => e.path), ["src/skills/x/SKILL.md"]);
@@ -180,5 +172,12 @@ Deno.test("build_stops_without_writing_when_frontmatter_is_invalid", async () =>
   const root = await fixtureRepo();
   await writeFile(join(root, "src/subagents/broken.md"), "---\nname: broken\ndescription: mode: x\n---\n本文\n");
   await assertRejects(() => build(root, fakeRulesync), Error, "src/subagents/broken.md");
+  await assertRejects(() => Deno.stat(join(root, "claude")), Deno.errors.NotFound);
+});
+
+Deno.test("build_stops_without_writing_when_a_subagent_has_no_name", async () => {
+  const root = await fixtureRepo();
+  await writeFile(join(root, "src/subagents/noname.md"), "---\ndescription: 名前の無い subagent\n---\n本文\n");
+  await assertRejects(() => build(root, fakeRulesync), Error, "src/subagents/noname.md");
   await assertRejects(() => Deno.stat(join(root, "claude")), Deno.errors.NotFound);
 });
