@@ -60,3 +60,18 @@ Deno.test("setup はハーネスのスキルを足し、subagent を subagent �
     system: "レビューする\n",
   });
 });
+
+Deno.test("既定のプラグインは、自分と同じディレクトリの skills と agents を登録する", async () => {
+  const root = await makeHarness();
+  await Deno.copyFile(new URL("./plugin.ts", import.meta.url), join(root, "plugin.ts"));
+  const { default: plugin } = await import(`file://${join(root, "plugin.ts")}`);
+  const paths: unknown[] = [];
+  await plugin.setup({
+    skill: {
+      transform: (fn: (e: { add(s: Record<string, unknown>): void }) => void) =>
+        Promise.resolve(fn({ add: (s) => paths.push(s.path) })),
+    },
+    agent: { transform: () => Promise.resolve() },
+  });
+  assertEquals(paths, [join(root, "skills", "dev-impl", "SKILL.md")]);
+});

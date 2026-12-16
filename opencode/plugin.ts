@@ -99,4 +99,4 @@ export function createPlugin(root: string) {
   };
 }
 
-export default createPlugin(dirname(dirname(fileURLToPath(import.meta.url))));
+export default createPlugin(dirname(fileURLToPath(import.meta.url)));
