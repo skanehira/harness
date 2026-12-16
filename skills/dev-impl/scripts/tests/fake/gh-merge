@@ -14,6 +14,7 @@
 #   mergeable        gh pr view の mergeable と mergeStateStatus (空白区切り)
 #   pr_state         gh pr view --json state の値 (merge で MERGED になる)
 #   pr_state_fail    あれば、gh pr view --json state を失敗させる
+#   pr_body          gh pr view --json body の値
 #   issue_state      issue の状態 (OPEN|CLOSED)
 #   issue_labels     issue のラベル (1 行に 1 件)
 #   issue_view_fail  あれば、gh issue view を失敗させる
@@ -74,6 +75,7 @@ case "$1 $2" in
       *closingIssuesReferences*) cat "$D/closing" ;;
       *statusCheckRollup*) next_line rollup ;;
       .headRefOid) next_line head_sha ;;
+      .body) cat "$D/pr_body" ;;
       *mergeable*) cat "$D/mergeable" ;;
       .state)
         [ -f "$D/pr_state_fail" ] && { echo "gh: HTTP 502" >&2; exit 1; }

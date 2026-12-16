@@ -20,6 +20,7 @@ setup() {
   echo 5 >"$GH_FAKE_DIR/issue"
   echo 12 >"$GH_FAKE_DIR/pr_open"
   echo 5 >"$GH_FAKE_DIR/closing"
+  printf 'Closes #5\n\n## 動作確認\n\n該当なし (cli)\n' >"$GH_FAKE_DIR/pr_body"
   echo 0 >"$GH_FAKE_DIR/rollup"
   echo OPEN >"$GH_FAKE_DIR/pr_state"
   echo 'MERGEABLE CLEAN' >"$GH_FAKE_DIR/mergeable"
@@ -202,6 +203,26 @@ test_pr_not_linked_to_issue_stops() {
   run 5
   assert_eq 10 "$(cat "$T/rc.txt")"
   assert_file_contains_line "$T/out.txt" 'NOT_LINKED: PR #12 は #5 を close しない'
+  nothing_changed
+}
+
+# PR の本文に「動作確認」節が無ければ、merge せずに止まる (終了コード 17)
+test_pr_without_evidence_section_stops() {
+  setup
+  printf 'Closes #5\n\n## 変更の要約\n' >"$GH_FAKE_DIR/pr_body"
+  run 5
+  assert_eq 17 "$(cat "$T/rc.txt")"
+  assert_file_contains_line "$T/out.txt" 'NO_EVIDENCE: PR #12 の本文に動作確認の証跡が無い'
+  nothing_changed
+}
+
+# 証跡マニフェストを渡さずに作った PR (節はあるが「未指定」) も、merge せずに止まる (終了コード 17)
+test_pr_without_evidence_manifest_stops() {
+  setup
+  printf 'Closes #5\n\n## 動作確認\n\n該当なし (証跡マニフェスト未指定)\n' >"$GH_FAKE_DIR/pr_body"
+  run 5
+  assert_eq 17 "$(cat "$T/rc.txt")"
+  assert_file_contains_line "$T/out.txt" 'NO_EVIDENCE: PR #12 の本文に動作確認の証跡が無い'
   nothing_changed
 }
 

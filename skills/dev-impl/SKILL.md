@@ -594,7 +594,7 @@ Closes #<N>
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
-   続けて Skill ツールで `workflow-create-pr` を次の引数で起動する。`--evidence` には、**最後に done になった implementer の報告** (fix を回したなら、最後の `impl-<N>-fix<k>.json`) の `evidence.manifest_path` を渡す。`--draft` は渡さない (Draft PR は手順 4 で merge できない):
+   続けて Skill ツールで `workflow-create-pr` を次の引数で起動する。`--evidence` には、**最後に done になった implementer の報告** (fix を回したなら、最後の `impl-<N>-fix<k>.json`) の `evidence.manifest_path` を渡す。**`--evidence` は省かない。** 渡す直前に、その manifest の `captured_mode` が最後の報告の `mode` と一致することを確かめる (実装時点の古い証跡を渡さない)。`--draft` は渡さない (Draft PR は手順 4 で merge できない):
 
 ```
 --yes --repo <REPO_SLUG> --repo-dir <WORK_DIR> --base <DEFAULT> --head issue-<N> --title "<issue タイトル>" --body-file <SCRATCH>/pr-<N>.md --evidence <manifest_path>
@@ -629,6 +629,7 @@ CI を最大 60 分待つので、Bash ツールの上限 (600000 ms) を超え�
 | 14 | merge できない・`MERGED` にならない (`NOT_MERGED`) | 2.6 へ (branch protection・権限・マージキュー・API の遅延など、rebase では解けない原因が疑われる。出力の `mergeable` と `mergeStateStatus` を駐車コメントに書く) |
 | 15 | merge は済んだが、issue の close か `in-progress` の除去に失敗した (`MERGED_INCOMPLETE`) | **駐車しない** (merge は済んでいる)。同じコマンドを 1 回だけ再実行する (open の PR が無いので merge 済みの PR を引き直し、`ALREADY_MERGED:` の行を出して後片付けと完了処理だけをやり直す。このとき `CI:` の行は出ないので、完了コメントの CI の欄は最初の実行の出力を使う)。それでも 15 なら、失敗した `ISSUE:`・`LABEL:` の行を Step 3 の最終報告に載せる。どちらの場合も merge は済んでいるので `mark <番号> closed` を書いて次の issue へ進む |
 | 16 | PR の HEAD が手元のブランチの HEAD にならない (`HEAD_MISMATCH`) | 手元の HEAD を push したかを確かめる。push していなければ push して 1 回だけ再実行する。push 済みで違うなら、手元に無いコミットが PR にある (人か別の run が push した) ので 2.6 へ |
+| 17 | PR の本文に「動作確認」節が無いか、証跡マニフェストを渡さずに作った (`NO_EVIDENCE`) | merge せず、手順 3 に戻って `--evidence` に最後の報告の manifest を渡して PR を更新し、もう一度実行する。撮れなかった証跡は、manifest の `note` に理由を書く (本文に載る)。2 回目も 17 なら 2.6 へ |
 
 表に無い終了コード (`sh` が見つからない 127 など) が出たら、標準エラーを添えて 2.6 へ。
 
@@ -636,6 +637,7 @@ CI を最大 60 分待つので、Bash ツールの上限 (600000 ms) を超え�
 
 - **PR の番号を引き直し、空なら何もしない**: PR は `issue-$N` のブランチから引き直す (手順 3 のスキルが返す URL は会話に残るだけで、再開経路では手順 3 自体を通っていない)。`gh pr merge --repo X "" --squash` は位置引数が空だと**カレントブランチの PR にフォールバックする**ので、別の issue のブランチに居ると無関係な PR を merge しうる
 - **PR が issue を close することを merge の直前に確かめる**: 再開経路 (Step 1 の再開表の「PR が open」) は手順 3 を通らず、前の run が作った PR をそのまま merge するため
+- **動作確認の証跡が本文に無い PR を merge しない**: 本文に `## 動作確認` の行が無いか、`証跡マニフェスト未指定` があれば 17 で止まる。証跡を渡さずに作った PR が、スクリーンショットなしで merge されるのを防ぐため
 - **CI を確かめたコミットを merge する**: PR の HEAD (`headRefOid`) が手元のブランチの HEAD に追いつくまで 10 秒おきに最大 12 回待ち、`gh pr merge --match-head-commit` でそのコミットに限って merge する。rebase と force-push の直後や再開経路では、PR の HEAD の反映が遅れることがあり、古いコミットの checks を見て新しいコミットを merge しうるため
 - **CI の有無は、PR に登録された checks の件数 (`statusCheckRollup`) で判定する**: `gh pr checks` は checks が 1 件も無い PR で `no checks reported` を出して exit 1 を返し、`--json` を付けても同じなので、exit code では「CI なし」と「CI が fail」を区別できない (gh 2.102.0・2.103.3 で実測)。push の直後は checks の登録が遅れるので、workflow のファイルがあれば 10 秒おきに最大 12 回 (約 2 分) 件数を引く。0 件のままなら CI なし (`paths:` などの条件でこの PR では走らない構成を含む) として、手順 2 のローカル検証を根拠に merge する
 - **CI の待ちには上限を設ける**: `gh pr checks --watch` は上限を持たないので使わず、30 秒おきに `bucket` を引き直す。全件が `pass` か `skipping` なら merge、`fail` か `cancel` が 1 件でもあれば (pending が残っていても) 止まる。知らない `bucket` は終わっていないものとして待つ。上限 (`--ci-timeout <分>`、既定 60 分) は、checks の登録を待ち始めてからの経過時間で数え、過ぎても終わらなければ止まる。`gh pr checks` の失敗は 2 回までなら待って引き直し、3 回続いたら止まる。`--required` は付けない (branch protection が必須にした checks だけでなく全 checks を見る)
@@ -705,7 +707,7 @@ CI を最大 60 分待つので、Bash ツールの上限 (600000 ms) を超え�
 - implementer の `escalate`、DoD の失敗、テストの red、subagent の再失敗
 - 直せないコミットの失敗、push の失敗
 - 再起動しても `PR_CREATED` / `PR_UPDATED` を返さない PR の作成、issue の Development に紐づかない PR
-- `merge-pr.sh` の終了コード 10・11・12・14・16 と、復旧しても 13 のもの、merge の前の 1 (2.4 手順 4 の表)
+- `merge-pr.sh` の終了コード 10・11・12・14・16 と、2 回目の 17 と、復旧しても 13 のもの、merge の前の 1 (2.4 手順 4 の表)
 
 駐車するときは、まず**未コミットの作業をブランチへ WIP コミットとして退避し、`git push -u origin "issue-$N"` を試みる**。push に失敗しても続行してよく、その場合はブランチがマシンローカルに残ることを駐車コメントに書く。コミット条件 (全テスト green) は merge されるコミットの規律で、この退避コミットは merge しない駐車ブランチ上の記録なので例外とする。退避しないと作業ツリーが dirty のまま残る。clone のときは、次の issue の 2.1 (clean チェック) と run 停止時の Step 3 (デフォルトブランチへの switch) が成立しなくなる。**worktree のときと、Step 1 で引き継いだ worktree では、この退避を worktree の中で行う。push まで済ませてから、2.0 の手順で worktree を削除する** (残すと、次回の再開で `issue-<N>` のブランチを checkout できない)。退避後:
 
