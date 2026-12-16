@@ -382,4 +382,4 @@ class ChildCommandTest(unittest.TestCase):
     def test_default_plugin_dir_is_the_root_of_this_harness(self):
         cmd = measure.child_command("do it", "claude-opus-5-5")
         root = Path(cmd[cmd.index("--plugin-dir") + 1])
-        self.assertTrue((root / ".claude-plugin" / "plugin.json").is_file())
+        self.assertTrue((root / "skills" / "utility-harness-measure" / "SKILL.md").is_file())

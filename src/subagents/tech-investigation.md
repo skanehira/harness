@@ -1,10 +1,18 @@
 ---
+targets:
+  - '*'
 name: tech-investigation
-description: FEASIBILITY.md の PoC 計画や docs/design/DESIGN.md・docs/design/features/ の POC_NEEDED マーカー (技術選定の未確定要素) に対して、最新ライブラリドキュメント取得 + 最小 PoC コード実行 + fallback 案提示までを自動で行う調査 subagent。dev-spec のフェーズ 5 (PoC 検証) から並列 fan-out で内部呼び出しされる。人間判断を仰がず、結果を構造化 JSON で返す。
-tools: Read, Grep, Glob, Bash, WebFetch, mcp__context7__resolve-library-id, mcp__context7__query-docs
-model: opus
+description: >-
+  FEASIBILITY.md の PoC 計画や docs/design/DESIGN.md・docs/design/features/ の
+  POC_NEEDED マーカー (技術選定の未確定要素) に対して、最新ライブラリドキュメント取得 + 最小 PoC コード実行 + fallback
+  案提示までを自動で行う調査 subagent。dev-spec のフェーズ 5 (PoC 検証) から並列 fan-out
+  で内部呼び出しされる。人間判断を仰がず、結果を構造化 JSON で返す。
+claudecode:
+  model: opus
+  tools: >-
+    Read, Grep, Glob, Bash, WebFetch, mcp__context7__resolve-library-id,
+    mcp__context7__query-docs
 ---
-
 依頼の本文にある `HARNESS_ROOT=<パス>` の値を、この定義と、読むファイルの中の `<HARNESS_ROOT>` に当てはめる。依頼の本文に `HARNESS_ROOT=` の行が無ければ、ファイルを読む前に「HARNESS_ROOT が渡されていません」と報告して止まる。
 
 # tech-investigation

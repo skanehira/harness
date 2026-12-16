@@ -1,8 +1,12 @@
 ---
 name: utility-doc-audit
-description: ユーザー起動専用のドキュメント監査。設計書・仕様書・調査結果・README 等の整合性とフォーマット適合を fresh context のサブエージェント fan-out で検査し、指摘のみ返す (修正はしない)。起動経路は 2 つだけ: (1) ユーザーが /utility-doc-audit <path> を実行する、(2) /workflow-design-notes の落とし込みフェーズ。普段の作業で自発的に起動してはいけない。
+description: >-
+  ユーザー起動専用のドキュメント監査。設計書・仕様書・調査結果・README 等の整合性とフォーマット適合を fresh context のサブエージェント
+  fan-out で検査し、指摘のみ返す (修正はしない)。起動経路は 2 つだけ: (1) ユーザーが /utility-doc-audit <path>
+  を実行する、(2) /workflow-design-notes の落とし込みフェーズ。普段の作業で自発的に起動してはいけない。
+targets:
+  - '*'
 ---
-
 # /utility-doc-audit
 
 ドキュメントを書き手と**別コンテキスト**の複数観点で監査し、指摘レポートを返す。書き手自身は「定義したつもり」バイアスで未定義用語・断絶した参照を検出できない。fresh context のサブエージェントに検査させることが本スキルの存在理由。

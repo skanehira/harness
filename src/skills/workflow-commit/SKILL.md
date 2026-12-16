@@ -1,9 +1,11 @@
 ---
 name: workflow-commit
-description: "変更内容を分析し、Conventional Commit形式でコミットする (pushはユーザが手動)"
-model: haiku
+description: 変更内容を分析し、Conventional Commit形式でコミットする (pushはユーザが手動)
+targets:
+  - '*'
+claudecode:
+  model: haiku
 ---
-
 # /workflow-commit
 
 変更内容を分析し、関心事ごとに分割して Conventional Commit + Emoji 形式でコミットする。push はユーザが手動で行うため、このスキルは実行しない。

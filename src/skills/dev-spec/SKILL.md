@@ -1,17 +1,18 @@
 ---
 name: dev-spec
 description: >-
-  設計ループ。ユーザーストーリー → ユースケース → UI スケッチ → 実現可能性検証 → PoC 検証 →
-  横断設計 (docs/design/DESIGN.md) → 機能設計 (docs/design/features/) → 設計チェック → issue ドラフトチェック →
-  GitHub issue 生成 (親子構造) までを対話的に実行し、人間が issue を確認して実装ループへ引き渡す。
+  設計ループ。ユーザーストーリー → ユースケース → UI スケッチ → 実現可能性検証 → PoC 検証 → 横断設計
+  (docs/design/DESIGN.md) → 機能設計 (docs/design/features/) → 設計チェック → issue
+  ドラフトチェック → GitHub issue 生成 (親子構造) までを対話的に実行し、人間が issue を確認して実装ループへ引き渡す。
   「設計フェーズを開始」「要件を整理したい」「計画を立てたい」「ユーザーストーリーを書きたい」
-  「技術的に実現できるか確認したい」「機能設計を書きたい」「issue に落としたい」などで起動。
-  docs/design/ の状態から途中再開・特定フェーズの部分実行も可能。
-  `cli` / `webapp` のプロダクトモード指定で CLI ツール開発時は UI スケッチ等を軽量化できる。
-  issue 作成後、/dev-impl がそれを依存順に実装する (前提を満たせば着手できる issue を最大 3 並列)。
-argument-hint: "[cli|webapp] [タスク説明]"
+  「技術的に実現できるか確認したい」「機能設計を書きたい」「issue に落としたい」などで起動。 docs/design/
+  の状態から途中再開・特定フェーズの部分実行も可能。 `cli` / `webapp` のプロダクトモード指定で CLI ツール開発時は UI
+  スケッチ等を軽量化できる。 issue 作成後、/dev-impl がそれを依存順に実装する (前提を満たせば着手できる issue を最大 3 並列)。
+targets:
+  - '*'
+claudecode:
+  argument-hint: '[cli|webapp] [タスク説明]'
 ---
-
 # dev-spec — 設計ループ
 
 **`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent (dev-impl-implementer・review-impl・tech-investigation) を起動するときは、依頼の本文の先頭に `HARNESS_ROOT=<その絶対パス>` の 1 行を入れる。

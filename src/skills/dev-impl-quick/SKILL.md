@@ -1,11 +1,19 @@
 ---
 name: dev-impl-quick
-description: 軽量実装ループ。設計 docs 不要で、依頼文または簡易タスクリストを入力に、タスクごとに直営 TDD → テストゲート → review-impl (focus: tests のテスト品質レビュー) → コミットを回す。意味のないテスト (トートロジー・実装詳細依存) の検出に観点を絞り、テスト品質以外の観点・進捗ログ・レポート生成は持たない。「軽く実装して」「サクッと直して」「まとめて修正して」「docs なしで一括実装」「dev-impl だと重すぎるタスク」などで起動。大きい機能・新規プロダクトは /dev-spec → /dev-impl を使う。
-argument-hint: 依頼内容 (省略時は直前の会話のタスクを対象)
-model: opus
-allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, TaskCreate, TaskUpdate, AskUserQuestion
+description: >-
+  軽量実装ループ。設計 docs 不要で、依頼文または簡易タスクリストを入力に、タスクごとに直営 TDD → テストゲート → review-impl
+  (focus: tests のテスト品質レビュー) → コミットを回す。意味のないテスト (トートロジー・実装詳細依存)
+  の検出に観点を絞り、テスト品質以外の観点・進捗ログ・レポート生成は持たない。「軽く実装して」「サクッと直して」「まとめて修正して」「docs
+  なしで一括実装」「dev-impl だと重すぎるタスク」などで起動。大きい機能・新規プロダクトは /dev-spec → /dev-impl を使う。
+targets:
+  - '*'
+claudecode:
+  allowed-tools: >-
+    Read, Edit, Write, Glob, Grep, Bash, Agent, TaskCreate, TaskUpdate,
+    AskUserQuestion
+  model: opus
+  argument-hint: 依頼内容 (省略時は直前の会話のタスクを対象)
 ---
-
 # dev-impl-quick — 軽量実装ループ
 
 設計 docs (DESIGN.md 等) と GitHub issue を前提にしない、依頼文をそのまま入力にできる薄い実装ループ。`dev-impl` が持つ issue 起点の進行 (issue コメントでの進捗記録・PR 作成と merge・worktree での並列実行)・`review-impl` の 4 項目統合レビュー (`focus: all`) は持たない。TDD の RED→GREEN→REFACTOR 順序はメインループが `<HARNESS_ROOT>/guidelines/core/tdd.md` に従い自律遵守する。

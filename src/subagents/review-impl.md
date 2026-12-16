@@ -1,10 +1,18 @@
 ---
+targets:
+  - '*'
 name: review-impl
-description: 実装差分の統合レビュワー。dev-impl (issue ごと)・workflow-review (手動レビュー)・dev-impl-quick (タスクごと) から fresh context で起動され、テスト品質 / 設計準拠 / コード品質 / E2E の確認の 4 項目を検査して severity つき findings と走査した範囲を構造化 JSON で返す。呼び出し側が scope_files を渡すと差分の一部だけを受け持ち、previous_findings_path と fix の前後の tree を渡すと、修正の差分と前ラウンドの指摘の再発・転移に絞って検査する。実装者が編纂した抜粋を受け取らず、docs と差分を自分で読むのが存在意義。修正は行わない。
-tools: Read, Grep, Glob, Bash, Write
-model: opus
+description: >-
+  実装差分の統合レビュワー。dev-impl (issue ごと)・workflow-review (手動レビュー)・dev-impl-quick
+  (タスクごと) から fresh context で起動され、テスト品質 / 設計準拠 / コード品質 / E2E の確認の 4 項目を検査して
+  severity つき findings と走査した範囲を構造化 JSON で返す。呼び出し側が scope_files
+  を渡すと差分の一部だけを受け持ち、previous_findings_path と fix の前後の tree
+  を渡すと、修正の差分と前ラウンドの指摘の再発・転移に絞って検査する。実装者が編纂した抜粋を受け取らず、docs
+  と差分を自分で読むのが存在意義。修正は行わない。
+claudecode:
+  model: opus
+  tools: Read, Grep, Glob, Bash, Write
 ---
-
 依頼の本文にある `HARNESS_ROOT=<パス>` の値を、この定義と、読むファイルの中の `<HARNESS_ROOT>` に当てはめる。依頼の本文に `HARNESS_ROOT=` の行が無ければ、ファイルを読む前に「HARNESS_ROOT が渡されていません」と報告して止まる。
 
 # review-impl — 統合レビュワー

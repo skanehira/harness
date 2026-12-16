@@ -1,18 +1,19 @@
 ---
 name: fullstack-app-builder
 description: >-
-  skanehira/fullstack-worker-template (React 19 + Hono + Cloudflare D1/Drizzle + Cognito 認証) から
-  本格的なフルスタック Web アプリの scaffold とローカル環境構築を行い、docs/PRODUCT_SPEC.md を生成して
-  設計ループ (/dev-spec) → 実装ループ (/dev-impl) へ引き渡すワークフロー。
-  プロジェクト作成前に Stripe 決済と Cognito 認証の要否をヒアリングし、不要な方をテンプレートから削除する。
-  機能の設計・実装はこのスキルでは行わない。
+  skanehira/fullstack-worker-template (React 19 + Hono + Cloudflare D1/Drizzle +
+  Cognito 認証) から 本格的なフルスタック Web アプリの scaffold とローカル環境構築を行い、docs/PRODUCT_SPEC.md
+  を生成して 設計ループ (/dev-spec) → 実装ループ (/dev-impl) へ引き渡すワークフロー。 プロジェクト作成前に Stripe 決済と
+  Cognito 認証の要否をヒアリングし、不要な方をテンプレートから削除する。 機能の設計・実装はこのスキルでは行わない。
   「フルスタックアプリを作りたい」「DB 付き Web アプリを新規で立ち上げたい」「fullstack-worker-template から始めたい」
-  「D1 と Hono で API 付きのサイトを作りたい」「Cognito でログインできるアプリを作りたい」
-  「Stripe 決済付きの Web サービスを立ち上げたい」「バックエンド付きのプロジェクトを scaffold して」などで起動。
-  フロントだけで完結する静的デモ (localStorage で足りるもの) は demo-site-builder を使う。
-argument-hint: "[project-name] [プロダクト概要]"
+  「D1 と Hono で API 付きのサイトを作りたい」「Cognito でログインできるアプリを作りたい」 「Stripe 決済付きの Web
+  サービスを立ち上げたい」「バックエンド付きのプロジェクトを scaffold して」などで起動。 フロントだけで完結する静的デモ (localStorage
+  で足りるもの) は demo-site-builder を使う。
+targets:
+  - '*'
+claudecode:
+  argument-hint: '[project-name] [プロダクト概要]'
 ---
-
 # Fullstack App Builder
 
 **`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。

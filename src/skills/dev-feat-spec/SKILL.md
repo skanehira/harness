@@ -1,22 +1,23 @@
 ---
 name: dev-feat-spec
 description: >-
-  機能追加の設計ループ。設計モードでは、`needs-design` の付いた issue を、ユーザーに質問せずに設計し、
-  設計書の変更が要るものは設計 PR (docs/design/features/ と DESIGN.md の更新、`Design-for: #N`、仮定と確認点) を、
-  要らないもの (バグ・小さな修正) は issue に修正方針を出して `design-review` にする。
-  人か顧客の判断が要るものは質問を書いて `needs-human` で止める。
-  issue の本文は /dev-impl が読む形 (ゴール / 設計 / DoD / 非スコープ / 依存 / 優先度) に書き直すので、
-  人が設計 PR を merge して `ready` を付けると、そのまま /dev-impl に渡る。
-  人が手元で起動する。`/dev-feat-spec <PR 番号>` で起動すると、人の指摘を受けて設計 PR を直す。
-  `/dev-feat-spec <要望の文>` で起動すると、対話のモードで、開発者に質問しながら設計書を書き、
-  確認点を見せて issue を作ってよいかを確かめてから、設計書を既定ブランチに入れて設計済みの issue を作る。
-  対話のモードで画面を追加したり、表示や操作を変えたりするときは、スクリーンショットを添えて UI/UX を提案する。
-  「needs-design の issue を設計して」「機能追加の設計 PR を出して」「issue の修正方針を書いて」
-  「この設計 PR を直して」「この機能を一緒に設計して issue にして」などで起動する。新規開発の初期段階 (ユーザーストーリーから作る) は /dev-spec を使う。
-argument-hint: "[issue 番号 | PR 番号 | 要望の文。省略時は needs-design の全件]"
-allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, AskUserQuestion, Skill
+  機能追加の設計ループ。設計モードでは、`needs-design` の付いた issue を、ユーザーに質問せずに設計し、 設計書の変更が要るものは設計
+  PR (docs/design/features/ と DESIGN.md の更新、`Design-for: #N`、仮定と確認点) を、 要らないもの
+  (バグ・小さな修正) は issue に修正方針を出して `design-review` にする。 人か顧客の判断が要るものは質問を書いて
+  `needs-human` で止める。 issue の本文は /dev-impl が読む形 (ゴール / 設計 / DoD / 非スコープ / 依存 /
+  優先度) に書き直すので、 人が設計 PR を merge して `ready` を付けると、そのまま /dev-impl に渡る。
+  人が手元で起動する。`/dev-feat-spec <PR 番号>` で起動すると、人の指摘を受けて設計 PR を直す。 `/dev-feat-spec
+  <要望の文>` で起動すると、対話のモードで、開発者に質問しながら設計書を書き、 確認点を見せて issue
+  を作ってよいかを確かめてから、設計書を既定ブランチに入れて設計済みの issue を作る。
+  対話のモードで画面を追加したり、表示や操作を変えたりするときは、スクリーンショットを添えて UI/UX を提案する。 「needs-design の
+  issue を設計して」「機能追加の設計 PR を出して」「issue の修正方針を書いて」 「この設計 PR を直して」「この機能を一緒に設計して
+  issue にして」などで起動する。新規開発の初期段階 (ユーザーストーリーから作る) は /dev-spec を使う。
+targets:
+  - '*'
+claudecode:
+  allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, AskUserQuestion, Skill
+  argument-hint: '[issue 番号 | PR 番号 | 要望の文。省略時は needs-design の全件]'
 ---
-
 # dev-feat-spec — 機能追加の設計ループ
 
 運用の前提: AI が issue を整理・設計・実装し、人はスキルの起動と設計の確認と `ready` の付与を行う。issue の状態はラベルが正本で、`ready` は人が設計を承認した印である。設計モードは `needs-design` の issue を設計して `design-review` にするところまでを受け持ち、`ready` は付けない。対話のモードは、開発者が会話の中で設計を確かめるので、設計済みの issue を作る。状態の定義と着手可能の基準は `<HARNESS_ROOT>/skills/dev-triage/references/issue-states.md` が正本で、対象リポジトリに `docs/ISSUE_TRIAGE.md` があれば、そこに書かれた定義を優先する。スコアは `dev-triage` が本文の `## 優先度` に書く。

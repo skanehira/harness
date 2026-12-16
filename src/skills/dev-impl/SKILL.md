@@ -1,11 +1,22 @@
 ---
 name: dev-impl
-description: 実装ループ。/dev-spec が作成した GitHub issue (ゴール / 設計参照 / DoD / 非スコープ / 依存の thin 構成) を入力に、依存順に「implementer subagent → 統合レビュー (初回は受け持ちに分けて並列) → high と medium の修正 → high が無くなるまで修正の差分を確認レビュー (収束しなければ駐車) → 検証 → 動作確認の証跡付き PR → CI pass (CI があれば) → merge → close」で自律実装するオーケストレーター。依存を守ってスコアの高い順 (緊急枠が先頭。スコアの無い issue は後ろ。同じなら番号の小さい順) に着手し、前提を満たすプロジェクトでは着手できる issue を worktree で最大 3 並列に流す (merge は直列)。子が全完了した親 (tracking) issue はその場で close し、取りこぼしは run 終了時に回収する。進捗は issue コメントに残し、詰まった issue は needs-human で駐車して次へ進む。人間の介入はエスカレーション時のみ。issue 作成後にユーザーが直接起動し、エスカレーション回答後の再開も本スキルの再実行で行う。「実装ループを開始」「issue を順に実装して」「残りタスクを自動で実装」などで起動。
-argument-hint: "[issue 番号の絞り込み、省略時は ready 全件]"
-model: opus
-allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, Skill, AskUserQuestion
+description: >-
+  実装ループ。/dev-spec が作成した GitHub issue (ゴール / 設計参照 / DoD / 非スコープ / 依存の thin 構成)
+  を入力に、依存順に「implementer subagent → 統合レビュー (初回は受け持ちに分けて並列) → high と medium の修正 →
+  high が無くなるまで修正の差分を確認レビュー (収束しなければ駐車) → 検証 → 動作確認の証跡付き PR → CI pass (CI があれば) →
+  merge → close」で自律実装するオーケストレーター。依存を守ってスコアの高い順 (緊急枠が先頭。スコアの無い issue
+  は後ろ。同じなら番号の小さい順) に着手し、前提を満たすプロジェクトでは着手できる issue を worktree で最大 3 並列に流す (merge
+  は直列)。子が全完了した親 (tracking) issue はその場で close し、取りこぼしは run 終了時に回収する。進捗は issue
+  コメントに残し、詰まった issue は needs-human で駐車して次へ進む。人間の介入はエスカレーション時のみ。issue
+  作成後にユーザーが直接起動し、エスカレーション回答後の再開も本スキルの再実行で行う。「実装ループを開始」「issue
+  を順に実装して」「残りタスクを自動で実装」などで起動。
+targets:
+  - '*'
+claudecode:
+  allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, Skill, AskUserQuestion
+  model: opus
+  argument-hint: '[issue 番号の絞り込み、省略時は ready 全件]'
 ---
-
 # dev-impl — 実装ループ
 
 - 種別: skill (手順書)

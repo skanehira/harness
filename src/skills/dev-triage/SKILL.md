@@ -1,18 +1,19 @@
 ---
 name: dev-triage
 description: >-
-  issue の整理ループ。状態のラベルが無い open の issue を、ユーザーに質問せずに 1 件ずつ整理する。
-  種別のラベルを確かめ、11 観点で採点して本文に `## 優先度` を書き、状態のラベルを 1 つ付ける
-  (親は `tracking`、人か顧客の判断・情報・緊急の確認が要るものはコメントを書いて `needs-human`、それ以外は `needs-design`)。
+  issue の整理ループ。状態のラベルが無い open の issue を、ユーザーに質問せずに 1 件ずつ整理する。 種別のラベルを確かめ、11
+  観点で採点して本文に `## 優先度` を書き、状態のラベルを 1 つ付ける (親は
+  `tracking`、人か顧客の判断・情報・緊急の確認が要るものはコメントを書いて `needs-human`、それ以外は `needs-design`)。
   `needs-design` の issue は /dev-feat-spec が設計する。本文の書き直しや子への分割はしない。
-  状態の定義・着手可能の基準・優先度の定義はこのスキルの references が正本で、
-  対象のリポジトリの docs/ISSUE_TRIAGE.md に緊急枠・点数の定義・要件の正本・着手可能の基準などが書かれていれば、そちらを優先する。
-  人が手元で起動する。「issue を整理して」「未整理の issue を採点して」
-  「issue にラベルを付けて」「issue をトリアージして」などで起動する。
-argument-hint: "[issue 番号。省略時は未整理の issue を最大 10 件]"
-allowed-tools: Read, Write, Glob, Grep, Bash
+  状態の定義・着手可能の基準・優先度の定義はこのスキルの references が正本で、 対象のリポジトリの docs/ISSUE_TRIAGE.md
+  に緊急枠・点数の定義・要件の正本・着手可能の基準などが書かれていれば、そちらを優先する。 人が手元で起動する。「issue を整理して」「未整理の
+  issue を採点して」 「issue にラベルを付けて」「issue をトリアージして」などで起動する。
+targets:
+  - '*'
+claudecode:
+  allowed-tools: Read, Write, Glob, Grep, Bash
+  argument-hint: '[issue 番号。省略時は未整理の issue を最大 10 件]'
 ---
-
 # dev-triage — issue の整理ループ
 
 運用の前提: AI が issue を整理・設計・実装し、人はスキルの起動と設計の確認と `ready` の付与を行う。issue の状態はラベルが正本で、このスキルは「未整理」(状態のラベルなし) の issue に状態のラベルを 1 つ付けるところまでを受け持つ。`ready` と `design-review` は付けない。

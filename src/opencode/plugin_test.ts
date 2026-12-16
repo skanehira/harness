@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { join } from "jsr:@std/path@1";
-import { createPlugin, parseMarkdown } from "./harness.ts";
+import { createPlugin, parseMarkdown } from "./plugin.ts";
 
 async function makeHarness(): Promise<string> {
   const root = await Deno.makeTempDir();

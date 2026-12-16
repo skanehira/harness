@@ -1,10 +1,28 @@
 ---
 name: workflow-create-pr
-description: "ローカルのコミット履歴と差分から GitHub の PR を作成する。既定は通常の PR で、`--draft` で Draft PR にする。画面のスクリーンショットと API の実行結果の証跡マニフェストを受け取ると、本文の「動作確認」節に埋め込み、画像を `gh pr create --attach` で添付する。ブランチ未作成・コミット未作成の状態でも、必要に応じてブランチ作成とコミットを行ってから作成する。`.github/` にPRテンプレートがあれば内容を埋め、なければ作業内容から本文を生成し、作成してよいかをユーザーに確認してから実行する。`--yes` の非対話モードは dev-impl が証跡付きの PR を作るときに使う。「PRを出したい」「PRを作って」「プルリクを作って」「draft PRを作成」「PR本文を生成」「証跡付きでPRを出して」などのリクエストで起動。"
-argument-hint: "[--base <branch>] [--draft] [--evidence <manifest.json>] [--yes --repo <owner/name> --repo-dir <path> --head <branch> --title <title> --body-file <path>]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git symbolic-ref:*), Bash(git branch:*), Bash(git switch:*), Bash(git remote:*), Bash(git push:*), Bash(git -C:*), Bash(gh pr create:*), Bash(gh pr edit:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(gh auth status:*), Bash(gh --version:*), Bash(ls:*), Bash(rg:*), Read, Write, Glob, AskUserQuestion, Skill
+description: >-
+  ローカルのコミット履歴と差分から GitHub の PR を作成する。既定は通常の PR で、`--draft` で Draft PR
+  にする。画面のスクリーンショットと API の実行結果の証跡マニフェストを受け取ると、本文の「動作確認」節に埋め込み、画像を `gh pr create
+  --attach` で添付する。ブランチ未作成・コミット未作成の状態でも、必要に応じてブランチ作成とコミットを行ってから作成する。`.github/`
+  にPRテンプレートがあれば内容を埋め、なければ作業内容から本文を生成し、作成してよいかをユーザーに確認してから実行する。`--yes` の非対話モードは
+  dev-impl が証跡付きの PR を作るときに使う。「PRを出したい」「PRを作って」「プルリクを作って」「draft
+  PRを作成」「PR本文を生成」「証跡付きでPRを出して」などのリクエストで起動。
+targets:
+  - '*'
+claudecode:
+  allowed-tools: >-
+    Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git
+    rev-parse:*), Bash(git rev-list:*), Bash(git symbolic-ref:*), Bash(git
+    branch:*), Bash(git switch:*), Bash(git remote:*), Bash(git push:*),
+    Bash(git -C:*), Bash(gh pr create:*), Bash(gh pr edit:*), Bash(gh pr
+    list:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(gh auth status:*),
+    Bash(gh --version:*), Bash(ls:*), Bash(rg:*), Read, Write, Glob,
+    AskUserQuestion, Skill
+  argument-hint: >-
+    [--base <branch>] [--draft] [--evidence <manifest.json>] [--yes --repo
+    <owner/name> --repo-dir <path> --head <branch> --title <title> --body-file
+    <path>]
 ---
-
 # /workflow-create-pr - PR 作成コマンド
 
 ローカルのコミット履歴と差分を元に PR 本文を作り、GitHub に PR を作成します。

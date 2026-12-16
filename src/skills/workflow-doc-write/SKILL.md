@@ -1,9 +1,16 @@
 ---
 name: workflow-doc-write
-description: 文書ファイルを書く・直すときの手順。読み手を決め、結論と理由の形で下書きし、改訂では節を書き直し、yomiyasu で推敲し、検査スクリプトで過程の記述・検証の経緯・長い文・重複を見つけて直し、監査の要否を判定する。設計書・README・手順書・調査報告・skill や guidelines の本文などを新しく書くとき、議論や作業の結果を文書に反映するときに起動する。「ドキュメントを書いて」「README を更新して」「設計書に反映して」「手順書を作って」「調査結果をまとめて」「この文書を直して」などで起動する。規範は <HARNESS_ROOT>/skills/workflow-doc-write/references/documentation.md にある。
-argument-hint: "[書く・直す文書のパス]"
+description: >-
+  文書ファイルを書く・直すときの手順。読み手を決め、結論と理由の形で下書きし、改訂では節を書き直し、yomiyasu
+  で推敲し、検査スクリプトで過程の記述・検証の経緯・長い文・重複を見つけて直し、監査の要否を判定する。設計書・README・手順書・調査報告・skill や
+  guidelines の本文などを新しく書くとき、議論や作業の結果を文書に反映するときに起動する。「ドキュメントを書いて」「README
+  を更新して」「設計書に反映して」「手順書を作って」「調査結果をまとめて」「この文書を直して」などで起動する。規範は
+  <HARNESS_ROOT>/skills/workflow-doc-write/references/documentation.md にある。
+targets:
+  - '*'
+claudecode:
+  argument-hint: '[書く・直す文書のパス]'
 ---
-
 <!-- doc-check: skip-process -->
 
 # workflow-doc-write
