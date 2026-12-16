@@ -145,11 +145,15 @@ Repository を複数束ねてアプリ固有のユースケースを表現する
 ```ts
 // src/services/authService.ts
 export class AuthService {
-  constructor(
-    private users: UserRepository,
-    private session: SessionRepository,
-    private now: () => Date = () => new Date(),
-  ) {}
+  private readonly users: UserRepository;
+  private readonly session: SessionRepository;
+  private readonly now: () => Date;
+
+  constructor(users: UserRepository, session: SessionRepository, now: () => Date = () => new Date()) {
+    this.users = users;
+    this.session = session;
+    this.now = now;
+  }
 
   register(params: RegisterParams): UserRecord {
     return this.users.register({
