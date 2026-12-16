@@ -333,6 +333,7 @@ evidence_dir: <SCRATCH>/evidence-<N>
 | `<SCRATCH>/review-<N>-r<k>.json` | r<k> の JSON。r1 は受け持ちごとの JSON を親がまとめたもの |
 | `<SCRATCH>/impl-<N>-fix<k>.json` | fix<k> の implementer の報告 |
 | `<SCRATCH>/tree-<N>-fix<k>.txt` | fix<k> の報告を検収した時点の作業ツリーの tree の SHA (記録の手順は下のコードと同じで、出力先だけを変える) |
+| `<SCRATCH>/tree-<N>-merge.txt` | 2.4 へ進むと決めた時点の作業ツリーの tree の SHA。merge してよい tree (下記「親が直したコード」) |
 
 **レビューを起動する前に、毎回、作業ツリーの tree を記録する。** implementer はコミットしないので、修正の前後の差分は tree でしか取れない。一時的な index を使うので、実際の index は変わらず、未追跡の新規ファイルも tree に入る。
 
@@ -494,6 +495,17 @@ evidence_dir: <SCRATCH>/evidence-<N>
 
 6 周目を回してよいのは、2.6 で駐車して人間の回答を得たうえでスキルを再実行した場合だけである (新しい SCRATCH で r1 から採番し直す)。
 
+#### 親が直したコード
+
+**レビューの後に親がコード・条件・テストを直したり足したりしたら、その差分を確認レビューに通してから merge する。** 確認レビューの high を 1 行で直したとき、2.4 の検証で見つけた不具合を直したとき、merge 前の rebase の衝突解消で足したときも同じである。全テストが green でも、確認レビューの代わりにはならない (同じ形の箇所が他に残っていても、テストは通る)。PR のコメントや完了報告に「レビューを通していない」と書いても、代わりにはならない。
+
+- 直したら、直した後の tree を `tree-<N>-r<k+1>.txt` に記録する。直す前の tree を `fix_from_tree` にして r<k+1> を起動する。その後は「収束の判定」と「指摘の扱い」に従う
+- 直した high には `adjudication` を付けない。`fixed_by_parent` を使うのは、`test-weakening` のテストを基準時点に戻したときだけである
+- r5 の後は確認レビューを回せない。直さずに 2.6 で駐車する
+- 確認レビューが要らないのは、`base_sha` の時点の行をそのまま戻すだけの差分に限る (下の `test-weakening` の戻しと、r5 の後の削除の確かめ)
+
+**2.4 へ進むと決めたら、その時点の作業ツリーの tree を `<SCRATCH>/tree-<N>-merge.txt` に記録する** (手順は「回数の数え方とファイル」のコードと同じ)。確認レビューを通して 2.4 に戻ったときは、記録し直す。2.4 手順 3 では、push の前にコミットの tree がこの記録と一致するかを確かめる。
+
 #### 親の裁定
 
 **`category: test-weakening` の finding** は、ラウンドを問わず implementer に直させず親が裁定する。削除は、`<HARNESS_ROOT>/agents/review-impl.md`「テストの弱体化」の、弱体化に数えない削除の確かめを自分で行い、当たれば誤検出とする。弱体化が事実なら、該当テストを基準時点の強度に戻す修正だけを親が直接行う (最小差分。再レビューは不要で、2.4 の検証が確かめる。周回にも数えない)。誤検出なら根拠を review JSON に追記して次へ進む。**基準時点の強度に戻すとテストが red になる場合は裁定不能**で、実装が元の契約を満たしていないということなので 2.6 へ駐車する。implementer に渡すと `test_weakening_suspected` で escalate が返り、2.2 の分岐で 2.6 へ落ちて裁定を飛ばしてしまう。
@@ -579,7 +591,7 @@ issue は、このコメントから作る (2.5 と Step 3)。駐車した issue
 
    検証の E2E には `E2E_EVIDENCE_DIR` を付けない。証跡は最後に done になった implementer の報告のものを使い、ここでは書き出さない (全 spec が書き出すと他の機能の画像が混ざる)。
 
-   1 つでも失敗したら push も merge もしない → 2.6 へ (「テスト red / DoD 失敗」の駐車)。ただし、落ちたのが差分の触れていないテストだけのときは、駐車の前に下の切り分けを行う。
+   1 つでも失敗したら push も merge もしない → 2.6 へ (「テスト red / DoD 失敗」の駐車)。ただし、落ちたのが差分の触れていないテストだけのときは、駐車の前に下の切り分けを行う。親が直して続けるときは、2.3「親が直したコード」の確認レビューを通してから、手順 1 のコミットをやり直す。
 
    **差分と無関係な失敗の切り分け**: この切り分けは、次のどちらにも当てはまらないときに行う。
    - 落ちたテストのファイルが `git -C "$WORK_DIR" diff --name-only "$BASE_SHA" HEAD` にある
@@ -598,7 +610,7 @@ issue は、このコメントから作る (2.5 と Step 3)。駐車した issue
 
    判定と、失敗を既存とみなす条件は `<HARNESS_ROOT>/guidelines/core/verification.md`「7.」に従う。既存の失敗だと確かめても push と merge はせずに 2.6 で駐車し、確かめた結果を駐車コメントに書く。
 
-3. **PR**: **push は毎回行う** (`git -C "$WORK_DIR" push -u origin "issue-$N"`)。再開でスキップしてよいのは PR の作成だけで、push を飛ばすと再開後に足した差分が PR に載らないまま merge される。push が失敗したら (前 run の同名 remote ブランチ残骸等)、原因を確認して解消できなければ 2.6 へ。
+3. **PR**: push の前に `[ "$(git -C "$WORK_DIR" rev-parse 'HEAD^{tree}')" = "$(cat <SCRATCH>/tree-<N>-merge.txt)" ]` を確かめる。記録が無いか一致しなければ、レビューを通っていない変更がコミットに入っている。その場合は push せず、2.3「親が直したコード」に従って確認レビューを回す。**push は毎回行う** (`git -C "$WORK_DIR" push -u origin "issue-$N"`)。再開でスキップしてよいのは PR の作成だけで、push を飛ばすと再開後に足した差分が PR に載らないまま merge される。push が失敗したら (前 run の同名 remote ブランチ残骸等)、原因を確認して解消できなければ 2.6 へ。
 
    PR はスキル `workflow-create-pr` の非対話モードで作る。まず本文の下書きを `<SCRATCH>/pr-<N>.md` に Write する。「動作確認」節は書かない (スキルが証跡から足して、`🤖 Generated` の行の直前に入れる)。**先頭行の `Closes #<N>` は必ず書く。** この行で PR が issue の Development に紐づき、merge で issue が close される。紐づいたかはスキルが確かめる:
 
@@ -667,7 +679,7 @@ CI を最大 60 分待つので、Bash ツールの上限 (600000 ms) を超え�
 - **merge の後は止めない**: 後片付けと完了処理は、失敗しても最後まで進め、失敗があれば 15 を返す。merge 済みの issue を駐車すると、再実行しても open の PR が無く、完了処理に戻れないため
 - **手元のブランチは自分で消す**: `gh pr merge --repo <slug> --delete-branch` はリモートのブランチしか消さない (gh 2.97.0 で実測。`--repo` を指定するとローカル削除の経路を丸ごと無効化する)。残すと Step 1 の再開判定が「中断からの復帰」として誤発火し、次回の `worktree add -b issue-$N` も失敗する。worktree をブランチより先に消し、チェックアウト中なら既定のブランチへ switch してから消す。消せなければ**駐車はせず** (merge は済んでいる)、消し損ねたものは Step 3 の手順 3 の後片付けが拾う
 
-**終了コード 13 (コンフリクトの疑い) の復旧**: 駐車 → 再開の間や、並列の先行 merge でデフォルトブランチが進んだ場合に起きる。`git -C "$WORK_DIR" fetch origin` で先行 merge を取り込んでから `git -C "$WORK_DIR" rebase origin/$DEFAULT` を試み、**その作業ツリーで手順 2 の検証をもう 1 巡回して green を確認してから** `git -C "$WORK_DIR" push --force-with-lease origin "issue-$N"` で押し直す (rebase 後は履歴が書き変わっており、素の push は non-fast-forward で必ず拒否される)。先行 merge の内容と組み合わせて壊れていないかは、rebase 後に実行するまで分からない。解消できなければ `git -C "$WORK_DIR" rebase --abort` で rebase の前に戻してから 2.6 へ。rebase では動作確認の証跡を取り直さない (この issue 自身の差分は変わらない)。押し直したら `gh pr comment` で「rebase 後の HEAD は `<sha>`。動作確認の証跡は rebase 前の `<sha>` で取ったもの」と 1 件残す。押し直すと CI が新しい HEAD で走り直すので、`merge-pr.sh` をもう一度実行する (PR の HEAD が押し直したコミットに追いつくのを待ち、CI ゲートの最初、checks の登録を待つところからやり直す)。復旧は 1 回までとし、もう一度 13 が出たら 2.6 へ。
+**終了コード 13 (コンフリクトの疑い) の復旧**: 駐車 → 再開の間や、並列の先行 merge でデフォルトブランチが進んだ場合に起きる。`git -C "$WORK_DIR" fetch origin` で先行 merge を取り込んでから `git -C "$WORK_DIR" rebase origin/$DEFAULT` を試み、衝突の解消でコード・条件・テストを足したときは、先に 2.3「親が直したコード」の確認レビューを通す。**その作業ツリーで手順 2 の検証をもう 1 巡回して green を確認してから** `git -C "$WORK_DIR" push --force-with-lease origin "issue-$N"` で押し直す (rebase 後は履歴が書き変わっており、素の push は non-fast-forward で必ず拒否される)。先行 merge の内容と組み合わせて壊れていないかは、rebase 後に実行するまで分からない。解消できなければ `git -C "$WORK_DIR" rebase --abort` で rebase の前に戻してから 2.6 へ。rebase では動作確認の証跡を取り直さない (この issue 自身の差分は変わらない)。押し直したら `gh pr comment` で「rebase 後の HEAD は `<sha>`。動作確認の証跡は rebase 前の `<sha>` で取ったもの」と 1 件残す。押し直すと CI が新しい HEAD で走り直すので、`merge-pr.sh` をもう一度実行する (PR の HEAD が押し直したコミットに追いつくのを待ち、CI ゲートの最初、checks の登録を待つところからやり直す)。復旧は 1 回までとし、もう一度 13 が出たら 2.6 へ。
 
 ### 2.5 完了処理
 
