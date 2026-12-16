@@ -48,30 +48,9 @@ export async function readSkills(skillsDir: string): Promise<SkillFile[]> {
   return skills;
 }
 
-export interface AgentFile {
-  name: string;
-  description: string;
-  system: string;
-}
-
-export async function readAgents(agentsDir: string): Promise<AgentFile[]> {
-  const agents: AgentFile[] = [];
-  const files = (await readdir(agentsDir)).filter((f) => f.endsWith(".md")).sort();
-  for (const file of files) {
-    const { meta, body } = parseMarkdown(await readFile(join(agentsDir, file), "utf8"));
-    agents.push({ name: meta.name ?? file.replace(/\.md$/, ""), description: meta.description ?? "", system: body });
-  }
-  return agents;
-}
-
-/** OpenCode V2 の SkillEditor と AgentEditor (@opencode/plugin) のうち、このプラグインが使う部分 */
+/** OpenCode V2 の SkillEditor (@opencode/plugin) のうち、このプラグインが使う部分 */
 interface ContextLike {
   skill: { transform(fn: (editor: { add(skill: Record<string, unknown>): void }) => void): Promise<unknown> };
-  agent: {
-    transform(
-      fn: (editor: { update(id: string, update: (agent: Record<string, unknown>) => void): void }) => void,
-    ): Promise<unknown>;
-  };
 }
 
 export function createPlugin(root: string) {
@@ -80,19 +59,9 @@ export function createPlugin(root: string) {
     setup: async (ctx: ContextLike) => {
       // transform の中は同期なので、ファイルは登録の前に読んでおく
       const skills = await readSkills(join(root, "skills"));
-      const agents = await readAgents(join(root, "agents"));
       await ctx.skill.transform((editor) => {
         for (const s of skills) {
           editor.add({ id: s.name, name: s.name, description: s.description, path: s.path, content: s.content });
-        }
-      });
-      await ctx.agent.transform((editor) => {
-        for (const a of agents) {
-          editor.update(a.name, (agent) => {
-            agent.description = a.description;
-            agent.mode = "subagent";
-            agent.system = a.system;
-          });
         }
       });
     },

@@ -10,11 +10,6 @@ async function makeHarness(): Promise<string> {
     "---\nname: dev-impl\ndescription: 実装ループ\nmodel: opus\n---\n\n# dev-impl\n\n本文\n",
   );
   await Deno.mkdir(join(root, "skills", "no-skill-file"));
-  await Deno.mkdir(join(root, "agents"));
-  await Deno.writeTextFile(
-    join(root, "agents", "review-impl.md"),
-    "---\nname: review-impl\ndescription: 統合レビュワー\ntools: Read, Grep\n---\n\nレビューする\n",
-  );
   return root;
 }
 
@@ -29,23 +24,12 @@ Deno.test("折り返しのブロック (>-) の値を 1 行にまとめる", () 
   assertEquals(md.meta, { name: "a", description: "一行目 二行目", model: "opus" });
 });
 
-Deno.test("setup はハーネスのスキルを足し、subagent を subagent の形で登録する", async () => {
+Deno.test("setup はハーネスのスキルを足す", async () => {
   const root = await makeHarness();
   const addedSkills: unknown[] = [];
-  const agents = new Map<string, Record<string, unknown>>();
   const plugin = createPlugin(root);
   await plugin.setup({
     skill: { transform: async (fn) => fn({ add: (s) => addedSkills.push(s) }) },
-    agent: {
-      transform: async (fn) =>
-        fn({
-          update: (id, update) => {
-            const agent = agents.get(id) ?? {};
-            update(agent);
-            agents.set(id, agent);
-          },
-        }),
-    },
   });
   assertEquals(addedSkills, [{
     id: "dev-impl",
@@ -54,9 +38,4 @@ Deno.test("setup はハーネスのスキルを足し、subagent を subagent �
     path: join(root, "skills", "dev-impl", "SKILL.md"),
     content: "# dev-impl\n\n本文\n",
   }]);
-  assertEquals(agents.get("review-impl"), {
-    description: "統合レビュワー",
-    mode: "subagent",
-    system: "レビューする\n",
-  });
 });
