@@ -181,3 +181,10 @@ Deno.test("build_stops_without_writing_when_a_subagent_has_no_name", async () =>
   await assertRejects(() => build(root, fakeRulesync), Error, "src/subagents/noname.md");
   await assertRejects(() => Deno.stat(join(root, "claude")), Deno.errors.NotFound);
 });
+
+Deno.test("build_stops_without_writing_when_a_subagent_has_no_description", async () => {
+  const root = await fixtureRepo();
+  await writeFile(join(root, "src/subagents/nodesc.md"), "---\nname: nodesc\n---\n本文\n");
+  await assertRejects(() => build(root, fakeRulesync), Error, "src/subagents/nodesc.md");
+  await assertRejects(() => Deno.stat(join(root, "claude")), Deno.errors.NotFound);
+});
