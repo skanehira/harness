@@ -179,7 +179,7 @@ WT=$(git -C "$REPO_DIR" worktree list --porcelain \
 
 | 状態 (`gh pr list --repo "$REPO_SLUG" --head issue-<N>` と、`git fetch origin` 後の `git branch --list issue-<N>` / `git branch -r --list "origin/issue-<N>"`) | 再開位置 |
 | --- | --- |
-| PR が open | 2.4 手順 4 (CI ゲートと merge) から。`merge-pr.sh` が PR の番号を引き直すので番号の復元は要らない。**clone のときは、先にブランチ `issue-<N>` へ switch する** (ローカルと origin で食い違えば、下の段落の ahead/behind の手順で合わせる。worktree のときも、作る前に同じ手順で合わせる。switch しないと `$WORK_DIR` が既定のブランチのままで、HEAD の照合が誤る)。**worktree のときは worktree を作り直して `$WORK_DIR` を再設定してから入る** (rebase 分岐が使う。ブランチ `issue-<N>` が既にあるので `git -C "$REPO_DIR" worktree add "$WT" "issue-<N>"` と `-b` を付けずに作り、2.0 と同じく `.worktreeinclude` の複製とセットアップ手順を行う)。検証は push 前に済んでいる前提なので繰り返さないが、`gh pr view --json headRefOid` と `git -C "$WORK_DIR" rev-parse HEAD` が一致しなければ PR 作成後に差分が足されているので、手順 2 の検証を 1 巡し、push してから CI ゲートを通して merge する (push で CI が新しい HEAD で走り直すため、push より前の CI の結果は使わない)。PR の動作確認の証跡は作成時点のもので、この run では取り直せない (implementer を起動していない)。merge の前に `gh pr comment` で「`<PR 作成時の headRefOid>` 以降の差分は動作確認の証跡を取っていない」と 1 件残す。レビュー未実施が疑われる場合は 2.3 から |
+| PR が open | 2.4 手順 4 (CI ゲートと merge) から。`merge-pr.sh` が PR の番号を引き直すので番号の復元は要らない。**clone のときは、先にブランチ `issue-<N>` へ switch する** (ローカルと origin で食い違えば、下の段落の ahead/behind の手順で合わせる。worktree のときも、作る前に同じ手順で合わせる。switch しないと `$WORK_DIR` が既定のブランチのままで、HEAD の照合が誤る)。**worktree のときは worktree を作り直して `$WORK_DIR` を再設定してから入る** (rebase 分岐が使う。ブランチ `issue-<N>` が既にあるので `git -C "$REPO_DIR" worktree add "$WT" "issue-<N>"` と `-b` を付けずに作り、2.0 と同じく `.worktreeinclude` の複製とセットアップ手順を行う)。検証は push 前に済んでいる前提なので繰り返さないが、`gh pr view --json headRefOid` と `git -C "$WORK_DIR" rev-parse HEAD` が一致しなければ PR 作成後に差分が足されているので、手順 2 の検証を 1 巡し、push してから CI ゲートを通して merge する (push で CI が新しい HEAD で走り直すため、push より前の CI の結果は使わない)。PR の動作確認の証跡は作成時点のもので、この run では取り直せない (implementer を起動していない)。手順 2 の rebase と終了コード 13 の復旧で既定ブランチの変更を取り込んだときの扱いは、2.4 手順 2 の「既定ブランチの最新へ rebase」にある。merge の前に `gh pr comment` で「`<PR 作成時の headRefOid>` 以降の差分は動作確認の証跡を取っていない」と 1 件残す。レビュー未実施が疑われる場合は 2.3 から |
 | ブランチのみ残存 (ローカルまたは origin、PR なし) | clone のときはブランチへ switch する (origin のみに在る場合は `git switch issue-<N>` が追跡ブランチを作る)。worktree のときは、上の行と同じく `-b` を付けずに worktree を作り、`.worktreeinclude` の複製とセットアップ手順を行う。そのうえで `BASE_SHA=$(git -C "$WORK_DIR" merge-base origin/$DEFAULT HEAD)` で基準を復元して 2.2 から。implementer に渡す内容 (2.2) に「ブランチに前回の差分がある。既存差分を前提に続きから実装せよ」の行を足す |
 | どちらも無い | 最初から (2.1 から) |
 
@@ -302,7 +302,7 @@ evidence_dir: <SCRATCH>/evidence-<N>
 - `self_review.change_types` に「その他」がある場合、`self_review.other` の各項目に `summary` / `axes` (`spec` / `layer` / `artifact`) / `answers` (4 問い) が埋まっている
 - `sh <HARNESS_ROOT>/skills/dev-impl/scripts/added-comments.sh "$WORK_DIR" "$BASE_SHA"` を親が実行し、出力の `<パス>:<行番号>` が `self_review.comments.kept` の `at` と過不足なく一致する。終了コードが 0 でなければ照合できないので、原因を直して実行し直す
 - `evidence.manifest_path` の `manifest.json` があり、その `captured_mode` が今回起動した `mode` と一致し、`screens[].file` と `api[].file` の全パスが実在する (`ls` で確かめる)。実在しないパスを 2.4 手順 3 に渡すと添付が失敗し、本文にローカルのパスが残る。画面と API が両方とも空なら `note` に理由が書かれていること
-- UI に触れる issue でプロジェクトが視覚テストを持つ場合は、加えて `ui_evidence.screenshots` が空でないこと (implementer が自分で画像を見た記録)。親は画像を開かない。画像を開いて見るのは implementer だけである
+- UI に触れる issue でプロジェクトが視覚テストを持つ場合は、加えて `ui_evidence.screenshots` が空でないこと (implementer が自分で画像を見た記録)。検収では、親は画像を開かない。検収で画像を開いて見るのは implementer だけである (2.4 手順 2 で rebase の後に証跡を撮り直すときは、親が画像を開く)
 - 画面に触れる issue では、`evidence.core_display.shown` が true で、`file` が `screens[].file` のどれかであること。ビルド・lint・単体テストが green でも、この確認は省かない。false でよいのは、`reason` が動線外の変更か `E2E 対象動線: なし` で、`manifest.json` の `note` にも同じことが書かれているときだけである (`note` は PR 本文の補足に載る)。それ以外の false は検収落ちとして扱う。再起動しても写らなければ、PR を作らずに 2.6 へ駐車し、写せない理由を駐車コメントに書く
 
 検収に落ちた報告の扱い:
@@ -564,7 +564,7 @@ issue は、このコメントから作る (2.5 と Step 3)。駐車した issue
 
    コミットが手順 2 の検証より前に来るのは、検証対象を「積み終えた差分」に固定するためである。`<HARNESS_ROOT>/guidelines/core/commit.md` のコミット条件 (全テスト green) は、implementer の `test_result` / `dod_result` が exit 0 であること (2.2 の検収で確認済み) を根拠に満たす。**手順 2 が red だった場合、このコミットは merge されない駐車ブランチ上の記録として扱う** (2.6 の WIP 退避と同じ例外)。
 
-2. **検証 (1 巡)**: 最後のコミットを積んだ後・push の前に、**プロジェクトのテストスイート全体 + lint + フォーマット検査 + issue の `## DoD` のコマンド**をまとめて 1 回実行し、すべて exit code 0 であることを確認する。**CI の有無に関わらずこのローカル検証を行う**。issue の DoD は CI に含まれないのでここでしか検証されず、red のまま push すると CI の実行を 1 回無駄にするためである。CI の結果は手順 4 の CI ゲートで merge の前に待つ。**実行は `$WORK_DIR` で行う** (並列実行では worktree の中。Haiku subagent に委譲する場合は `cd <WORK_DIR> && ...` の形でコマンドを渡さないと別の作業ツリーを検証することになる)。出力が巨大になると実行前に分かっているもの (E2E と、出力が数千行を超えると分かっているスイート) は実行だけ委譲し、pass/fail 件数と失敗の要点を受け取る (起動と渡す内容はモデル方針「Haiku への委譲」)。Bash ツールの上限 (600000 ms = 10 分) を超えうる検証は、委譲先でも同じ上限に当たるので、バックグラウンドで実行して終わりの通知を待ち、exit code で判定する。
+2. **検証 (1 巡)**: 最後のコミットを積んだ後・push の前に、下の「既定ブランチの最新へ rebase」を済ませてから、**プロジェクトのテストスイート全体 + lint + フォーマット検査 + issue の `## DoD` のコマンド**をまとめて 1 回実行し、すべて exit code 0 であることを確認する。**CI の有無に関わらずこのローカル検証を行う**。issue の DoD は CI に含まれないのでここでしか検証されず、red のまま push すると CI の実行を 1 回無駄にするためである。CI の結果は手順 4 の CI ゲートで merge の前に待つ。**実行は `$WORK_DIR` で行う** (並列実行では worktree の中。Haiku subagent に委譲する場合は `cd <WORK_DIR> && ...` の形でコマンドを渡さないと別の作業ツリーを検証することになる)。出力が巨大になると実行前に分かっているもの (E2E と、出力が数千行を超えると分かっているスイート) は実行だけ委譲し、pass/fail 件数と失敗の要点を受け取る (起動と渡す内容はモデル方針「Haiku への委譲」)。Bash ツールの上限 (600000 ms = 10 分) を超えうる検証は、委譲先でも同じ上限に当たるので、バックグラウンドで実行して終わりの通知を待ち、exit code で判定する。
 
    **DoD のコマンドが、この差分で消したテストを名指ししているとき**は、そのコマンドが落ちても駐車しない。消したのが、review-impl「テストの弱体化」が弱体化に数えない削除であることを確かめたうえで、名指しを外したコマンド (同じファイルか同じ範囲の全体) を代わりに実行する。読み替えたコマンドと理由を、PR 本文の「検証」節と 2.5 の完了コメントに書く。新しく作る issue の DoD はテストを名指ししない (`<HARNESS_ROOT>/skills/dev-spec/references/issue-template.md` の DoD の行)
 
@@ -589,7 +589,13 @@ issue は、このコメントから作る (2.5 と Step 3)。駐車した issue
 
    **ファイルを書き換えずに差分だけを報告する check 系のコマンドに限る。** 手順 1 でコミット済みなので、書き換える formatter を走らせると整形結果が作業ツリーに残り、コミットにも PR にも乗らない。
 
-   検証の E2E には `E2E_EVIDENCE_DIR` を付けない。証跡は最後に done になった implementer の報告のものを使い、ここでは書き出さない (全 spec が書き出すと他の機能の画像が混ざる)。
+   **既定ブランチの最新へ rebase**: 検証の前に、作業の途中で merge された変更の上へ載せ直す (理由は `<HARNESS_ROOT>/guidelines/core/verification.md`「7.」)。`git -C "$WORK_DIR" fetch origin` の後、rebase の前の `$BASE_SHA` のまま `TAKEN=$(git -C "$WORK_DIR" rev-list --count "$BASE_SHA..origin/$DEFAULT")` を数え、`git -C "$WORK_DIR" rebase "origin/$DEFAULT"` を実行する。`TAKEN` が 0 なら何も変わらないので、そのまま検証へ進む。1 以上なら、次のとおりにする。
+   - 衝突が解けなければ、`git -C "$WORK_DIR" rebase --abort` で戻して 2.6 へ進む
+   - `BASE_SHA=$(git -C "$WORK_DIR" rev-parse "origin/$DEFAULT")` に合わせる。以降の `$BASE_SHA` (下の「差分と無関係な失敗の切り分け」と確認レビューの `base_sha`) はこの値を使う。古い基準のままだと、取り込んだ変更が差分に混ざり、変更前のコミットでは先に merge された変更が欠けるためである
+   - 衝突なく取り込んだときは、`git -C "$WORK_DIR" rev-parse 'HEAD^{tree}' > <SCRATCH>/tree-<N>-merge.txt` で記録し直す (この issue の差分はレビューを通ったまま変わらない)。衝突を手で解いたときは、解いた差分を 2.3「親が直したコード」の確認レビューに通してから検証へ進む
+   - ブランチが既に origin にあるとき (再開の経路) は、手順 3 の push を `git -C "$WORK_DIR" push --force-with-lease origin "issue-$N"` にする
+
+   検証の E2E には `E2E_EVIDENCE_DIR` を付けない (全 spec が書き出すと、他の機能の画像が混ざる)。証跡は、最後に done になった implementer の報告のものを使う。ただし `TAKEN` が 1 以上のときは、検証が green になった後に、親が同じ `evidence_dir` で証跡を撮り直す。撮る前に `manifest.json` を控える。撮り直しは `<HARNESS_ROOT>/skills/workflow-create-pr/references/evidence.md` の「撮る手順」と「取る手順」に従い、同書の手順 3 のとおりに画像を開いて確かめる。そのうえで、控えた `issue`・`captured_mode`・`note`・各 `flow` はそのまま写し、`screens` と `api` を書き直した `manifest.json` を書く。この run に `evidence_dir` と最後の implementer の `manifest.json` が無いとき (Step 1 の再開表「PR が open」から来たとき) は撮り直せない。撮り直さずに進め、push の後に `gh pr comment` で「rebase で `origin/<DEFAULT>` の `<TAKEN>` 件を取り込んだ後の HEAD は `<sha>`。動作確認の証跡は rebase 前の `<sha>` で取ったもので、撮り直していない」と 1 件残す。
 
    1 つでも失敗したら push も merge もしない → 2.6 へ (「テスト red / DoD 失敗」の駐車)。ただし、落ちたのが差分の触れていないテストだけのときは、駐車の前に下の切り分けを行う。親が直して続けるときは、2.3「親が直したコード」の確認レビューを通してから、手順 1 のコミットをやり直す。
 
@@ -679,7 +685,7 @@ CI を最大 60 分待つので、Bash ツールの上限 (600000 ms) を超え�
 - **merge の後は止めない**: 後片付けと完了処理は、失敗しても最後まで進め、失敗があれば 15 を返す。merge 済みの issue を駐車すると、再実行しても open の PR が無く、完了処理に戻れないため
 - **手元のブランチは自分で消す**: `gh pr merge --repo <slug> --delete-branch` はリモートのブランチしか消さない (gh 2.97.0 で実測。`--repo` を指定するとローカル削除の経路を丸ごと無効化する)。残すと Step 1 の再開判定が「中断からの復帰」として誤発火し、次回の `worktree add -b issue-$N` も失敗する。worktree をブランチより先に消し、チェックアウト中なら既定のブランチへ switch してから消す。消せなければ**駐車はせず** (merge は済んでいる)、消し損ねたものは Step 3 の手順 3 の後片付けが拾う
 
-**終了コード 13 (コンフリクトの疑い) の復旧**: 駐車 → 再開の間や、並列の先行 merge でデフォルトブランチが進んだ場合に起きる。`git -C "$WORK_DIR" fetch origin` で先行 merge を取り込んでから `git -C "$WORK_DIR" rebase origin/$DEFAULT` を試み、衝突の解消でコード・条件・テストを足したときは、先に 2.3「親が直したコード」の確認レビューを通す。**その作業ツリーで手順 2 の検証をもう 1 巡回して green を確認してから** `git -C "$WORK_DIR" push --force-with-lease origin "issue-$N"` で押し直す (rebase 後は履歴が書き変わっており、素の push は non-fast-forward で必ず拒否される)。先行 merge の内容と組み合わせて壊れていないかは、rebase 後に実行するまで分からない。解消できなければ `git -C "$WORK_DIR" rebase --abort` で rebase の前に戻してから 2.6 へ。rebase では動作確認の証跡を取り直さない (この issue 自身の差分は変わらない)。押し直したら `gh pr comment` で「rebase 後の HEAD は `<sha>`。動作確認の証跡は rebase 前の `<sha>` で取ったもの」と 1 件残す。押し直すと CI が新しい HEAD で走り直すので、`merge-pr.sh` をもう一度実行する (PR の HEAD が押し直したコミットに追いつくのを待ち、CI ゲートの最初、checks の登録を待つところからやり直す)。復旧は 1 回までとし、もう一度 13 が出たら 2.6 へ。
+**終了コード 13 (コンフリクトの疑い) の復旧**: 駐車 → 再開の間や、並列の先行 merge でデフォルトブランチが進んだ場合に起きる。`git -C "$WORK_DIR" fetch origin` で先行 merge を取り込んでから `git -C "$WORK_DIR" rebase origin/$DEFAULT` を試み、衝突の解消でコード・条件・テストを足したときは、先に 2.3「親が直したコード」の確認レビューを通す。**その作業ツリーで手順 2 の検証をもう 1 巡回して green を確認してから** `git -C "$WORK_DIR" push --force-with-lease origin "issue-$N"` で押し直す (rebase 後は履歴が書き変わっており、素の push は non-fast-forward で必ず拒否される)。先行 merge の内容と組み合わせて壊れていないかは、rebase 後に実行するまで分からない。解消できなければ `git -C "$WORK_DIR" rebase --abort` で rebase の前に戻してから 2.6 へ。証跡は、手順 2 の「既定ブランチの最新へ rebase」と同じく撮り直す (撮り直せない run では、同じくコメントを残す)。押し直したら、撮り直したときは手順 3 の `workflow-create-pr` を同じ引数で起動し、PR の本文と添付を更新する (`PR_UPDATED`)。押し直すと CI が新しい HEAD で走り直すので、`merge-pr.sh` をもう一度実行する (PR の HEAD が押し直したコミットに追いつくのを待ち、CI ゲートの最初、checks の登録を待つところからやり直す)。復旧は 1 回までとし、もう一度 13 が出たら 2.6 へ。
 
 ### 2.5 完了処理
 

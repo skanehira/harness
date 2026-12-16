@@ -175,6 +175,15 @@ git -C "$REPO_DIR" log <base>..<head> --pretty=format:"%h %s"
 
 コミットが0件の場合は「ベースブランチとの差分がありません。」と表示して終了 (非対話モードでは `PR_FAILED no_commits`)。**非対話モードはここまでで [4/6] へ進む** (差分は読まない)。
 
+### ベースの最新を取り込んでいるか (手動モードのみ)
+
+```bash
+git -C "$REPO_DIR" fetch origin "$BASE"
+git -C "$REPO_DIR" rev-list --count "$HEAD..origin/$BASE"
+```
+
+出力が 0 なら続ける。1 以上なら、head が origin のベースの最新を取り込んでいない (比べる相手は手元の `$BASE` ではなく `origin/$BASE`)。PR を作らずに止め、`<HARNESS_ROOT>/guidelines/core/verification.md`「7.」に従って rebase・検証・証跡の撮り直しを済ませてから、このスキルを再実行するよう伝える。
+
 ### 差分の取得 (手動モードのみ)
 
 ```bash
