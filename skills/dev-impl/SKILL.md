@@ -297,7 +297,7 @@ evidence_dir: <SCRATCH>/evidence-<N>
 
 **検収**: report JSON を読み、次をすべて満たすときだけ `status: done` を done と扱う。
 
-- `test_result.exit_code = 0`・`dod_result.exit_code = 0`・`self_review.checklist_applied = true`
+- `test_result.exit_code = 0`・`dod_result.exit_code = 0`・`self_review.checklist_applied = true`。exit code が 0 でなくても、落ちたテストがすべて `unrelated_failures` に載り、各項目に試した切り分けと結果が書かれていれば満たしたとする (親が 2.4 手順 2 で改めて切り分ける)
 - `self_review.basic_checks` の 4 つ (`new_behavior` / `removed_behavior` / `touched_specs` / `new_branches`) がすべて空でない。`self_review.change_types` が空でない
 - `self_review.change_types` に「その他」がある場合、`self_review.other` の各項目に `summary` / `axes` (`spec` / `layer` / `artifact`) / `answers` (4 問い) が埋まっている
 - `sh <HARNESS_ROOT>/skills/dev-impl/scripts/added-comments.sh "$WORK_DIR" "$BASE_SHA"` を親が実行し、出力の `<パス>:<行番号>` が `self_review.comments.kept` の `at` と過不足なく一致する。終了コードが 0 でなければ照合できないので、原因を直して実行し直す
@@ -575,7 +575,22 @@ issue は、このコメントから作る (2.5 と Step 3)。駐車した issue
 
    検証の E2E には `E2E_EVIDENCE_DIR` を付けない。証跡は最後に done になった implementer の報告のものを使い、ここでは書き出さない (全 spec が書き出すと他の機能の画像が混ざる)。
 
-   1 つでも失敗したら push も merge もしない → 2.6 へ (「テスト red / DoD 失敗」の駐車)。
+   1 つでも失敗したら push も merge もしない → 2.6 へ (「テスト red / DoD 失敗」の駐車)。ただし、落ちたのが差分の触れていないテストだけのときは、駐車の前に下の切り分けを行う。
+
+   **差分と無関係な失敗の切り分け**: この切り分けは、次のどちらにも当てはまらないときに行う。
+   - 落ちたテストのファイルが `git -C "$WORK_DIR" diff --name-only "$BASE_SHA" HEAD` にある
+   - そのテストが通る本体が同じ出力にある
+
+   次を順に 1 回ずつ試す。全体の流し直しは繰り返さない (時間を置いてから流し直すことも同じ)。
+   1. 落ちたテストだけを単独で実行する
+   2. 並列度を下げて (ランナーのワーカー数を 4 以下にするなど) 全体を 1 回実行する
+   3. 変更前のコミットで、落ちたテストを同じ条件で実行する。`git -C "$REPO_DIR" worktree add --detach <一時パス> "$BASE_SHA"` で別の worktree を作り、セットアップ手順を済ませてから実行する。終わったら消す (`$WORK_DIR` は書き換えない)
+
+   1 か 2 で通ったときと、3 でも同じく落ちたときは、差分と無関係と判断する。人には聞かずに、push・PR・CI ゲート (手順 4) へ進む。merge してよいかは CI の結果で決める (CI が red なら終了コード 11 のとおり駐車する)。
+   - PR 本文の「検証」節と 2.5 の完了コメントに、落ちたテストの名前、試したコマンドと結果、無関係とした根拠を書く
+   - 3 でも落ちたときと、2 でしか通らないときは、修正の issue を 1 件作る (状態のラベルは付けない。同じ失敗の open の issue があればそれを使う)。その番号を PR 本文と最終報告に書く
+
+   どの試行でも差分の後だけで落ちるときと、差分が触れたテストが落ちたときは、無関係とせずに 2.6 へ進む。
 
    判定と、失敗を既存とみなす条件は `<HARNESS_ROOT>/guidelines/core/verification.md`「7.」に従う。既存の失敗だと確かめても push と merge はせずに 2.6 で駐車し、確かめた結果を駐車コメントに書く。
 

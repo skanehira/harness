@@ -65,6 +65,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
 2. **UI に触れる issue** (docs/design/DESIGN.md のスタンプが `webapp` で、画面の振る舞いを変える場合) は、設計文書の「テスト方針」にある `E2E 対象動線:` 行が指定する golden path の **Playwright E2E** を書く (資産として残す。golden path のみ — E2E を増やしすぎない)。`E2E 対象動線: なし (<理由>)` のときは E2E を書かない。E2E の中で何を確かめ、何を確かめないかは `<HARNESS_ROOT>/guidelines/core/testing.md`「E2E で確かめること」に従う。文言・書式・計算結果・境界値・API の応答・DB の値は E2E で比べず、同節の表の確かめ先のテストで固定する。受け入れ基準の行が文言を含むときの分担も同節にある
 3. **UI に触れる issue で、プロジェクトが視覚テストを持つ場合** (`package.json` に `test:visual` 相当があり `*.visual.test.tsx` が存在する) は、該当画面の視覚テストを追加/更新して実行し、**生成された png を `Read` で自分で見る**。E2E とは役割が違う — E2E は振る舞い、視覚テストは見た目を受け持つ。**幅を変えて撮る** (崩れは幅に依存することが多く、1 つの幅だけでは見逃す)
 4. `## DoD` のコマンドと、変更範囲のテスト・lint・フォーマット検査を実行し、exit code 0 を確認する (自己申告ではなく実行結果で判定)。テストの出力に警告が無いことも確かめ、あれば直す (`<HARNESS_ROOT>/guidelines/core/testing.md`「基本原則」)。エージェントからの実行では pass したテストの警告が表示されないことがあるので、`<HARNESS_ROOT>/guidelines/core/verification.md`「5. ランナーが pass したテストの出力を隠した」の陽性対照をとってから数える
+   - 差分が触れていないテストだけが落ちたときは、`<HARNESS_ROOT>/skills/dev-impl/SKILL.md` 2.4 手順 2「差分と無関係な失敗の切り分け」の 3 つを 1 回ずつ試す。無関係と分かれば `tests_failing` で止まらず、親にも判断を求めずに、`unrelated_failures` へテストごとに書いて先へ進む。全体の流し直しは繰り返さない
 5. **実装後のセルフチェック**を行い、結果を報告に残す (下記「実装後のセルフチェック」)
 6. 動作確認の証跡を取る (下記「動作確認の証跡」)
 7. 「4. コメントの自己点検」の抽出をもう一度実行し、`comments.kept` を今の行番号に合わせる (手順 6 でもソースが変わるため)
@@ -161,7 +162,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
 | --- | --- |
 | 契約レベルの設計乖離 (上記) | `contract_break` |
 | `category: test-weakening` の finding を渡された | `test_weakening_suspected` |
-| テストまたは DoD のコマンドが 3 回試みても green にならない | `tests_failing` |
+| テストまたは DoD のコマンドが 3 回試みても green にならない (差分と無関係と切り分けた失敗は除く。手順 4) | `tests_failing` |
 | issue と参照 docs の情報だけでは実装方針を決められない | `spec_insufficient` |
 
 設計が沈黙・あいまいで、どちらを選んでもゴールと矛盾しない細部 (デフォルト値・命名・エラーメッセージ書式・ライブラリ API の選択等) は自分で決めてよい。決めた内容は報告の `design_decisions` に残す (親が issue コメントで可視化し、ユーザーが乖離に気付ける状態を保つ)。
@@ -180,6 +181,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
   "files_changed": ["<repo_dir 相対パス>"],
   "test_result": { "command": "...", "exit_code": 0, "passed": 0, "failed": 0 },
   "dod_result": { "command": "...", "exit_code": 0 },
+  "unrelated_failures": [{ "test": "<落ちたテスト名>", "tried": "<試した切り分けのコマンドと結果>", "reason": "<差分と無関係とした根拠>" }],
   "docs_updates": [{ "file": "...", "what": "...", "why": "..." }],
   "design_decisions": [{ "decision": "...", "rationale": "..." }],
   "findings_result": [{ "at": "<file>:<line>", "summary": "<finding の summary>", "severity": "high|medium", "result": "fixed|not_fixed", "note": "<直した方法か、直せなかった理由>", "sites_fixed": ["<直した <file>:<line>>"], "deviation": "<fix_hint と違う直し方をとったときだけ。とった直し方・approach をとらなかった理由・直した sites>" }],
