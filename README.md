@@ -2,7 +2,7 @@
 
 - 種別: プロジェクト運用ガイド
 
-開発の流れ (設計・実装・レビュー・文書) に使うスキル・subagent・規約をまとめたハーネスである。Claude Code のプラグインとして、Claude Code・Codex・OpenCode・deepseek-harness に配る。構成と配り方の決定は [docs/DESIGN.md](docs/DESIGN.md) にある。
+開発の流れ (設計・実装・レビュー・文書) に使うスキル・subagent・規約をまとめたハーネスである。原本 (`src/`) から、Claude Code・Codex・OpenCode・DeepSeek Harness (dsh) 向けのディレクトリを生成して配る。構成と配り方の決定は [docs/DESIGN.md](docs/DESIGN.md) にある。
 
 ## タスク規模別の入口 (まずここを見る)
 
@@ -13,7 +13,7 @@
 | **L: 新規プロダクト・大きい機能**                | `/dev-spec` (`cli`/`webapp` 指定可) → 人間が issue を確認 → `/dev-impl` | 設計ループ (要件〜PoC 検証〜DESIGN.md + docs/design/features/〜issue 生成) → 実装ループ (issue を依存順に自律実装。前提を満たせば着手できる issue を最大 3 並列)。issue はユースケース単位の親 (トラッキング) + その sub-issue の子で、親の進捗バーで UC ごとの進捗を俯瞰できる。Cloudflare フルスタック (D1 + Hono) の新規立ち上げは先に `/fullstack-app-builder` で scaffold + 環境構築してから `/dev-spec` に入る |
 | **M: 1 機能・リファクタの一括委任 (docs 不要)**  | `/dev-impl-quick`                                                       | 軽量実装ループ。タスク分解 → 直営 TDD → テストゲート → review-impl (focus: tests) → タスク単位コミット                                                                                                                                                                                                                                                                                                            |
 | **M: 単発の機能追加・リファクタ (対話しながら)** | plan mode → そのまま実装                                                | スキル不要。メインループ直営 TDD。まとまったテスト差分を書いたら完了前に `review-impl` を自分で起動する                                                                                                                                                                                                                                                                                                           |
-| **S: バグ修正・typo**                            | 直接依頼                                                                | スキル不要。規約は `guidelines/core/` にある                                                                                                                                                                                                                                                                                                                                |
+| **S: バグ修正・typo**                            | 直接依頼                                                                | スキル不要。規約は `src/guidelines/core/` にある                                                                                                                                                                                                                                                                                                                                |
 
 **既存のプロダクトで issue から進める機能追加とバグ修正**は、規模ではなく issue の状態のラベルで入口が決まる。未整理は `/dev-triage`、`needs-design` は `/dev-feat-spec`、`ready` は `/dev-impl` で、設計 PR への指摘は `/dev-feat-spec <PR 番号>` で直させる。どれも人が手元で 1 つずつ起動する (issue 番号を渡すとその 1 件だけを扱う)。ラベルは各スキルが前提の確認で用意する。設計 PR か修正方針を承認したら、人が issue に `ready` を付けてから `/dev-impl` を起動する。`/dev-impl` は担当の印で取り合わないので同時に動かしてよいが、`/dev-triage` と `/dev-feat-spec` は同じリポジトリで同時に動かさない。状態の定義は `dev-triage/references/issue-states.md` にある。
 
@@ -59,26 +59,34 @@
 
 ## 入れ方
 
-| ランタイム | 入れ方 |
-| --- | --- |
-| Claude Code | `claude plugin marketplace add skanehira/harness` のあと `claude plugin install harness@harness` |
-| Codex | `codex plugin marketplace add <このリポジトリの clone>` のあと `codex plugin add harness@harness`。subagent は `scripts/sync-subagents.ts agents ~/.codex/agents` で生成する |
-| OpenCode | `opencode/harness.ts` を OpenCode のプラグインに加える |
-| deepseek-harness | 設定の `customSkillDirs` に、このリポジトリの clone の `skills/` を書く |
+このリポジトリを clone し、clone の中で `deno run -A tools/install.ts` を実行する。clone を更新したあとも、同じコマンドを実行し直す。
 
-更新は、各ランタイムでこのリポジトリを取り込み直して行う。版は `.claude-plugin/plugin.json` の `version` で確かめる。
+| ランタイム | `tools/install.ts` がすること |
+| --- | --- |
+| Claude Code | marketplace `skanehira/harness` を足し (あれば更新し)、プラグイン `harness@harness` を入れる |
+| Codex | clone を marketplace として足し、プラグイン `harness@harness` を入れる。subagent は `~/.codex/config.toml` の `agents.<名前>.config_file` で clone の `codex/agents/<名前>.toml` を指す |
+| OpenCode | `~/.config/opencode/plugins/harness.ts` に、clone の `opencode/plugin.ts` を読み込む 1 行を書く |
+| dsh | `~/.dsh/profiles/` の `acp` 以外の各プロファイルの `cordis.patch.yml` に、スキルの置き場所 (clone の `dsh/skills`) と subagent のプリセットを書く |
+
+書き足す範囲は目印の行で囲み、目印の外の設定は変えない。コマンドが見つからないランタイムは飛ばして知らせる。版は `.claude-plugin/plugin.json` の `version` で確かめる。
 
 ## ディレクトリ構成
 
 ```text
-.claude-plugin/        # plugin.json と marketplace.json
-skills/                # スキル (1 スキル 1 ディレクトリ)
-agents/                # subagent (dev-impl-implementer・review-impl・tech-investigation)
-guidelines/            # 規約 (core・backend・frontend)
-scripts/               # スキルと subagent が実行する deno のスクリプトと、Codex 向けの subagent の生成
-opencode/harness.ts    # OpenCode に skills と agents を登録するプラグイン
+src/                   # 原本。手で直すのはここだけ
+├── skills/            # スキル (1 スキル 1 ディレクトリ。rulesync の形式)
+├── subagents/         # subagent (dev-impl-implementer・review-impl・tech-investigation。rulesync の形式)
+├── guidelines/        # 規約 (core・backend・frontend)
+├── scripts/           # スキルと subagent が実行する deno のスクリプト
+└── opencode/plugin.ts # OpenCode にスキルと subagent を登録するプラグイン
+claude/  codex/  opencode/  dsh/   # 生成物。ランタイムごとのディレクトリ。手で直さない
+tools/                 # build.ts (生成)・install.ts (端末への導入)
+.claude-plugin/        # plugin.json (版の正本) と Claude Code の marketplace.json
+.agents/plugins/       # Codex の marketplace.json
 docs/DESIGN.md         # 構成と配り方の設計
 ```
+
+原本を直したら `deno run -A tools/build.ts` で生成物を作り直し、同じコミットに含める。CI は、作り直して差分が出ないことを確かめる。
 
 スキル・subagent・規約の中のパスは `<HARNESS_ROOT>/<このリポジトリの中のパス>` の形で書く。`<HARNESS_ROOT>` の決め方は docs/DESIGN.md「ファイルの参照」にある。
 
@@ -91,7 +99,7 @@ docs/DESIGN.md         # 構成と配り方の設計
 
 ## モデル方針 (ループエンジニアリング)
 
-モデル割当の正は **`guidelines/core/orchestration.md`** (トリアージ手順・割当マトリクス・alias フォールバック規定)。ここではスキル側への適用だけを記す。原則: **実行器のモデル ≤ 検証器のモデル**。設計思想の全体像 (7 要素・三大失敗モード) は `guidelines/core/references/loop-engineering.md` を参照。
+モデル割当の正は **`src/guidelines/core/orchestration.md`** (トリアージ手順・割当マトリクス・alias フォールバック規定)。ここではスキル側への適用だけを記す。原則: **実行器のモデル ≤ 検証器のモデル**。設計思想の全体像 (7 要素・三大失敗モード) は `src/guidelines/core/references/loop-engineering.md` を参照。
 
 | 対象                                                           | モデル                                                           | 理由                                                                                                                                                                                                   |
 | -------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -101,7 +109,7 @@ docs/DESIGN.md         # 構成と配り方の設計
 | dev-impl-implementer subagent                                  | `model: opus` (frontmatter + 呼び出し時明示)                     | 実行器                                                                                                                                                                                                 |
 | review-impl subagent (統合レビュワー)                          | `model: opus` (frontmatter + 呼び出し時明示)                     | 検証器は実行器より下げない。**呼び出し時の明示を忘れないこと**。model 未指定は frontmatter ではなく親のセッションモデルを継承するため、frontmatter は防御にならない (機械ゲートは無いので自律遵守する) |
 | tech-investigation subagent (dev-spec のフェーズ 5)            | `model: opus` (frontmatter + 呼び出し時明示)                     | 「何をどこまで検証すれば行けると言えるか」を自分で設計する探索的な調査                                                                                                                                 |
-| コミット実行・巨大出力のテスト実行                             | `model: haiku` (subagent)                                        | 機械実行。`guidelines/core/orchestration.md`「委譲の判断」                                                                                                                                        |
+| コミット実行・巨大出力のテスト実行                             | `model: haiku` (subagent)                                        | 機械実行。`src/guidelines/core/orchestration.md`「委譲の判断」                                                                                                                                        |
 | workflow-create-pr                                             | `model: haiku` (frontmatter。ユーザーが直接起動したときだけ効く) | dev-impl からは Skill ツール経由で起動されるので、dev-impl の opus とコンテキストで動く。非対話モードが差分の全文を読まず本文を生成し直さないのは、dev-impl のコンテキストを差分で埋めないため         |
 
 モデル指定はすべて alias (`opus` / `sonnet` / `haiku`) で書く (固定 ID 禁止。世代交代への自動追従のため)。
@@ -112,7 +120,7 @@ docs/DESIGN.md         # 構成と配り方の設計
 
 「**skill = ユーザー向けエントリ + 表示整形 / agent = 実体ロジック (subagent 化前提)**」のパターンを推奨する。新規実装はこの形に揃える。
 
-|              | skill (`skills/<name>/SKILL.md`)         | agent (`agents/<name>.md`)               |
+|              | skill (`src/skills/<name>/SKILL.md`)     | agent (`src/subagents/<name>.md`)        |
 | ------------ | ----------------------------------------------- | -------------------------------------------------- |
 | 用途         | ユーザー向けエントリポイント (`/<name>` で起動) | 内部 subagent (Agent ツールから起動)               |
 | 役割         | 薄い orchestrator + 表示整形 + 確認ダイアログ   | 実体ロジック、構造化 JSON 返却                     |
@@ -120,9 +128,9 @@ docs/DESIGN.md         # 構成と配り方の設計
 | 並列化       | 単発                                            | 同一メッセージ内の複数 Agent tool_use で並列起動可 |
 | hook 適用    | parent の Stop/PostToolUse/UserPromptSubmit     | parent の hooks は継承されない                     |
 
-subagent への委譲は「並列化」と「親コンテキストの保護 (巨大出力の隔離)」と「fresh context の独立性 (実装者と別コンテキストのレビュー)」のために行う。逐次依存する修正・コミットは**メインループ直営** (`guidelines/core/orchestration.md`「委譲の判断」)。
+subagent への委譲は「並列化」と「親コンテキストの保護 (巨大出力の隔離)」と「fresh context の独立性 (実装者と別コンテキストのレビュー)」のために行う。逐次依存する修正・コミットは**メインループ直営** (`src/guidelines/core/orchestration.md`「委譲の判断」)。
 
-**dev-impl の実装だけがこの原則の明示的な例外**で、並列にしない (1 件ずつ実装する) 場合でも、issue の実装は `dev-impl-implementer` subagent に出す。issue が自己完結しているため親による文脈編纂が不要で、issue ごとに fresh context で始まることで長い run でもメインループのコンテキストが単調増加しない。前提は **implementer が葉である** (子 subagent を起動しない) こと — 葉性は `agents/dev-impl-implementer.md` の `tools` から `Agent` を除いて構造的に強制する (subagent には親の hooks が届かず、指示文では違反を検出できないため)。
+**dev-impl の実装だけがこの原則の明示的な例外**で、並列にしない (1 件ずつ実装する) 場合でも、issue の実装は `dev-impl-implementer` subagent に出す。issue が自己完結しているため親による文脈編纂が不要で、issue ごとに fresh context で始まることで長い run でもメインループのコンテキストが単調増加しない。前提は **implementer が葉である** (子 subagent を起動しない) ことである。葉性は `src/subagents/dev-impl-implementer.md` の `claudecode:` の節の `tools` から `Agent` を除き、Claude Code では構造的に強制する (subagent には親の hooks が届かず、指示文では違反を検出できないため)。
 
 git index を共有する操作 (コミット) は並列化できないので親に残す。なお subagent の Bash は**呼び出しごとに cwd が親セッションのものへ戻る**ため、作業ディレクトリは引数で絶対パスを渡し `git -C <path>` を使わせる (`cd` の状態は次の呼び出しに残らない)。
 
@@ -148,33 +156,41 @@ git index を共有する操作 (コミット) は並列化できないので親
 
 | スキル                              | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 入力                                                                                       | 出力                                                                                                                                                                         |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [dev-spec](./skills/dev-spec/)             | 設計ループ。ユーザーストーリー〜PoC 検証〜横断設計 (DESIGN.md 1 枚)〜機能設計 (docs/design/features/)〜設計チェック〜issue ドラフトチェック〜GitHub issue 生成。クイックモード・部分実行・途中再開可。プロダクトモード (`cli`/`webapp`) 指定で CLI ツール開発時は UI スケッチ等を軽量化                                                                                                                                                                                                                                                                              | `cli`/`webapp` + タスク説明 (省略時は推論して確認)                                         | USER_STORIES.md 〜 DESIGN.md (product-mode スタンプ付き) + docs/design/features/*.md + GitHub issue 群 (ユースケース単位の親 `tracking` + 子 N 件 `ready`、sub-issue 紐付け) |
-| [dev-impl](./skills/dev-impl/)             | 実装ループ。GitHub issue を `Depends on #N` の依存順に自律実装 (着手できる issue をスコアの高い順に最大 3 並列、merge は直列。implementer subagent が issue と docs を直読して TDD → review-impl (初回は受け持ちに分けて並列) → high と medium を修正し、high が無くなるまで修正の差分を確認レビュー (収束しなければ駐車) → 検証 green (テスト・lint・フォーマット検査・DoD) → PR → CI pass (CI があれば) → merge → close)。詰まった issue は needs-human で駐車して次へ。進捗は issue コメントのみで、差分が触っていないファイルにある前からの不具合 (preexisting) と直らなかった medium は、merge の後に PR ごとに 1 件の issue にまとめて dev-triage に渡す | GitHub issue (必須)。docs/design/DESIGN.md + docs/design/features/ は issue から参照される | issue ごとの PR + merge コミット                                                                                                                                             |
-| [dev-impl-quick](./skills/dev-impl-quick/) | 軽量実装ループ。依頼文をタスク分解 → 1 件ずつ直営 TDD → テストゲート → review-impl (focus: tests、モデル: opus を明示) → タスク単位 commit                                                                                                                                                                                                                                                                                                                                                                                                                            | 依頼文または簡易タスクリスト (docs 不要)                                                   | タスク単位のコミット                                                                                                                                                         |
-| [dev-triage](./skills/dev-triage/) | issue の整理ループ。状態のラベルが無い open の issue を質問せずに整理する。種別のラベルを確かめ、11 観点で採点して本文に `## 優先度` を書き、`tracking` / `needs-human` / `needs-design` のどれかを付ける。状態・着手可能の基準・優先度の定義の正本を references に持ち、リポジトリに `docs/ISSUE_TRIAGE.md` があればそちらを優先する |
-| [dev-feat-spec](./skills/dev-feat-spec/) | 機能追加の設計ループ。`needs-design` の issue を質問せずに設計し、設計書の変更が要るものは設計 PR (`Design-for: #N`、仮定と確認点) を、要らないものは issue に修正方針を出して `design-review` にする。人の判断が要るものは `needs-human` で止める。人が承認して `ready` を付けると、`/dev-impl` に渡る。`/dev-feat-spec <PR 番号>` で人の指摘を受けて直す |
+| [dev-spec](./src/skills/dev-spec/)             | 設計ループ。ユーザーストーリー〜PoC 検証〜横断設計 (DESIGN.md 1 枚)〜機能設計 (docs/design/features/)〜設計チェック〜issue ドラフトチェック〜GitHub issue 生成。クイックモード・部分実行・途中再開可。プロダクトモード (`cli`/`webapp`) 指定で CLI ツール開発時は UI スケッチ等を軽量化                                                                                                                                                                                                                                                                              | `cli`/`webapp` + タスク説明 (省略時は推論して確認)                                         | USER_STORIES.md 〜 DESIGN.md (product-mode スタンプ付き) + docs/design/features/*.md + GitHub issue 群 (ユースケース単位の親 `tracking` + 子 N 件 `ready`、sub-issue 紐付け) |
+| [dev-impl](./src/skills/dev-impl/)             | 実装ループ。GitHub issue を `Depends on #N` の依存順に自律実装 (着手できる issue をスコアの高い順に最大 3 並列、merge は直列。implementer subagent が issue と docs を直読して TDD → review-impl (初回は受け持ちに分けて並列) → high と medium を修正し、high が無くなるまで修正の差分を確認レビュー (収束しなければ駐車) → 検証 green (テスト・lint・フォーマット検査・DoD) → PR → CI pass (CI があれば) → merge → close)。詰まった issue は needs-human で駐車して次へ。進捗は issue コメントのみで、差分が触っていないファイルにある前からの不具合 (preexisting) と直らなかった medium は、merge の後に PR ごとに 1 件の issue にまとめて dev-triage に渡す | GitHub issue (必須)。docs/design/DESIGN.md + docs/design/features/ は issue から参照される | issue ごとの PR + merge コミット                                                                                                                                             |
+| [dev-impl-quick](./src/skills/dev-impl-quick/) | 軽量実装ループ。依頼文をタスク分解 → 1 件ずつ直営 TDD → テストゲート → review-impl (focus: tests、モデル: opus を明示) → タスク単位 commit                                                                                                                                                                                                                                                                                                                                                                                                                            | 依頼文または簡易タスクリスト (docs 不要)                                                   | タスク単位のコミット                                                                                                                                                         |
+| [dev-triage](./src/skills/dev-triage/) | issue の整理ループ。状態のラベルが無い open の issue を質問せずに整理する。種別のラベルを確かめ、11 観点で採点して本文に `## 優先度` を書き、`tracking` / `needs-human` / `needs-design` のどれかを付ける。状態・着手可能の基準・優先度の定義の正本を references に持ち、リポジトリに `docs/ISSUE_TRIAGE.md` があればそちらを優先する |
+| [dev-feat-spec](./src/skills/dev-feat-spec/) | 機能追加の設計ループ。`needs-design` の issue を質問せずに設計し、設計書の変更が要るものは設計 PR (`Design-for: #N`、仮定と確認点) を、要らないものは issue に修正方針を出して `design-review` にする。人の判断が要るものは `needs-human` で止める。人が承認して `ready` を付けると、`/dev-impl` に渡る。`/dev-feat-spec <PR 番号>` で人の指摘を受けて直す |
 
-dev-spec の各フェーズ手順書は [dev-spec/references/](./skills/dev-spec/references/) にある (user-story / ui-sketch / usecase-description / feasibility-check / **poc-verification** / design-doc / feature-doc / issue-template)。
+dev-spec の各フェーズ手順書は [dev-spec/references/](./src/skills/dev-spec/references/) にある (user-story / ui-sketch / usecase-description / feasibility-check / **poc-verification** / design-doc / feature-doc / issue-template)。
 
 ### 横断ユーティリティ
 
 | スキル                                            | 説明                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [workflow-review](./skills/workflow-review/)             | git 差分を review-impl (テスト品質・設計準拠・コード品質・E2E) でレビュー。修正はメインループ直営 TDD                                                                                                                                                                                           |
-| [workflow-commit](./skills/workflow-commit/)             | Conventional Commit 形式でコミット (push はユーザが手動)                                                                                                                                                                                                                                        |
-| [workflow-create-pr](./skills/workflow-create-pr/)       | ローカルのコミット履歴と差分から PR を作成 (`.github/` のテンプレート自動検出)。`--draft` で Draft PR、`--evidence` で画面のスクリーンショットと API の実行結果を本文に載せて添付する。dev-impl の 2.4 が非対話モード (`--yes`) で証跡付きの PR を作るのに使う。旧名は workflow-create-draft-pr |
-| [workflow-debate](./skills/workflow-debate/)             | 複数サブエージェントで議論を反復し、相違が収束するまで議題を検証                                                                                                                                                                                                                                |
-| [workflow-design-notes](./skills/workflow-design-notes/) | 議論しながら設計を固める進行様式。決定台帳 → 節目に DESIGN.md + docs/design/features/ へゼロから落とし込み                                                                                                                                                                                      |
-| [workflow-doc-write](./skills/workflow-doc-write/) | 文書ファイルを書く・直す手順。結論と理由の形で下書きし、改訂は節を書き直し、yomiyasu で推敲し、`doc_check.py` で、決まるまでの流れや確かめた範囲の書き込み・長い文・重複を検査する |
+| [workflow-review](./src/skills/workflow-review/)             | git 差分を review-impl (テスト品質・設計準拠・コード品質・E2E) でレビュー。修正はメインループ直営 TDD                                                                                                                                                                                           |
+| [workflow-commit](./src/skills/workflow-commit/)             | Conventional Commit 形式でコミット (push はユーザが手動)                                                                                                                                                                                                                                        |
+| [workflow-create-pr](./src/skills/workflow-create-pr/)       | ローカルのコミット履歴と差分から PR を作成 (`.github/` のテンプレート自動検出)。`--draft` で Draft PR、`--evidence` で画面のスクリーンショットと API の実行結果を本文に載せて添付する。dev-impl の 2.4 が非対話モード (`--yes`) で証跡付きの PR を作るのに使う。旧名は workflow-create-draft-pr |
+| [workflow-debate](./src/skills/workflow-debate/)             | 複数サブエージェントで議論を反復し、相違が収束するまで議題を検証                                                                                                                                                                                                                                |
+| [workflow-design-notes](./src/skills/workflow-design-notes/) | 議論しながら設計を固める進行様式。決定台帳 → 節目に DESIGN.md + docs/design/features/ へゼロから落とし込み                                                                                                                                                                                      |
+| [workflow-doc-write](./src/skills/workflow-doc-write/) | 文書ファイルを書く・直す手順。結論と理由の形で下書きし、改訂は節を書き直し、yomiyasu で推敲し、`doc_check.py` で、決まるまでの流れや確かめた範囲の書き込み・長い文・重複を検査する |
+
+### アプリの雛形づくりと設計
+
+| スキル | 説明 |
+| --- | --- |
+| [fullstack-app-builder](./src/skills/fullstack-app-builder/) | `skanehira/fullstack-worker-template` からフルスタックの Web アプリを scaffold し、ローカル環境を作って `docs/PRODUCT_SPEC.md` を書き、`/dev-spec` へ引き渡す |
+| [demo-site-builder](./src/skills/demo-site-builder/) | localStorage で完結するモバイル向けの静的 SPA のデモを TDD で作り、Cloudflare Workers へデプロイする |
+| [llm-feature-design](./src/skills/llm-feature-design/) | アプリに組み込む LLM 機能のプロンプトと周辺の構造 (回答範囲の制限・非信頼テキストの扱い・グラウンディング・ガードレール・評価) を設計する |
 
 ### ユーティリティ
 
 | スキル                                                          | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [utility-doc-audit](./skills/utility-doc-audit/)                       | ドキュメントの整合性・フォーマット適合を fresh context の fan-out で監査。**ユーザー起動専用** — 普段の作業では起動せず、`/workflow-design-notes` の落とし込みフェーズからのみ自動起動する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| [utility-harness-measure](./skills/utility-harness-measure/)           | ハーネスの改訂が振る舞いを変えたかを `claude -p` で計測。モデルを正式 ID で固定して実モデルを照合し、対照つきの匿名採点で改訂前後を比べる                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| [utility-session-profile](./skills/utility-session-profile/)           | Claude Code のセッションログから所要時間の内訳を集計し HTML レポートを作る                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| [yomiyasu](./skills/yomiyasu/)                                         | AI が生成した不自然な日本語を、動作主・比喩動詞・装飾記号を直して自然な文章へリライトする (ドメイン tech / business / essay、同梱の `scripts/yomiyasu_lint.py` で機械検査)。[nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) からの vendor で、出典・版・除外ファイル・再取得手順は `LICENSE-yomiyasu` に記録。                                                                                                                                                                                                                                                                                                                                                     |
+| [utility-doc-audit](./src/skills/utility-doc-audit/)                       | ドキュメントの整合性・フォーマット適合を fresh context の fan-out で監査。**ユーザー起動専用** — 普段の作業では起動せず、`/workflow-design-notes` の落とし込みフェーズからのみ自動起動する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| [utility-harness-measure](./src/skills/utility-harness-measure/)           | ハーネスの改訂が振る舞いを変えたかを `claude -p` で計測。モデルを正式 ID で固定して実モデルを照合し、対照つきの匿名採点で改訂前後を比べる                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| [utility-session-profile](./src/skills/utility-session-profile/)           | Claude Code のセッションログから所要時間の内訳を集計し HTML レポートを作る                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| [yomiyasu](./src/skills/yomiyasu/)                                         | AI が生成した不自然な日本語を、動作主・比喩動詞・装飾記号を直して自然な文章へリライトする (ドメイン tech / business / essay、同梱の `scripts/yomiyasu_lint.py` で機械検査)。[nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) からの vendor で、出典・版・除外ファイル・再取得手順は `LICENSE-yomiyasu` に記録。                                                                                                                                                                                                                                                                                                                                                     |
 
 ## 補足
 
@@ -184,4 +200,4 @@ dev-spec の各フェーズ手順書は [dev-spec/references/](./skills/dev-spec
 
 ## ライセンス
 
-MIT ([LICENSE](LICENSE))。`skills/yomiyasu/` は [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) からの vendor で、上流のライセンスに従う。出典とライセンスの全文は [LICENSE-yomiyasu](LICENSE-yomiyasu) にある。
+MIT ([LICENSE](LICENSE))。`src/skills/yomiyasu/` は [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu) からの vendor で、上流のライセンスに従う。出典とライセンスの全文は [LICENSE-yomiyasu](LICENSE-yomiyasu) にある。
