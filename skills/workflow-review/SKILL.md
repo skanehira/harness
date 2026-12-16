@@ -7,12 +7,12 @@ allowed-tools: Bash, Read, Glob, Grep, Agent, AskUserQuestion
 
 # /workflow-review - 統合コードレビュー (subagent wrapper)
 
-`review-impl` subagent を fresh context で起動してローカル差分をレビューする薄い orchestrator。本体の検査ロジックと入出力契約は `agents/review-impl.md` が正本。
+`review-impl` の定義で動くサブエージェントを fresh context で起動してローカル差分をレビューする薄い orchestrator。本体の検査ロジックと入出力契約は `agents/review-impl.md` が正本。
 
 - **dev-impl (実装ループ) は本 skill を呼ばない** (dev-impl 本体が issue サイクル内で review-impl を直接起動する)。本 skill は手動レビュー用
 - セキュリティレビューは Anthropic 公式プラグイン `security-guidance@claude-plugins-official` に委譲 (Edit/Write 時の pattern 検知 + Stop hook の LLM diff review が自動で走る)
 
-**`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent (dev-impl-implementer・review-impl・tech-investigation) を起動するときは、依頼の本文の先頭に `HARNESS_ROOT=<その絶対パス>` の 1 行を入れる。
+**`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent は、`<HARNESS_ROOT>/guidelines/core/orchestration.md`「ハーネスの subagent の起動」の形で起動する。
 
 ## 使い方
 
@@ -35,13 +35,14 @@ git リポジトリでない場合は「git リポジトリではありません
 
 ### Step 2: review-impl の起動
 
-サブエージェント `review-impl` を起動する (モデル: opus を明示)。完了を待ってから次の手順へ進む。検証器は一律 opus を明示する (`<HARNESS_ROOT>/guidelines/core/orchestration.md` の割当表)。
+サブエージェント `general-purpose` を `review-impl` の定義で起動する (モデル: opus を明示)。完了を待ってから次の手順へ進む。検証器は一律 opus を明示する (`<HARNESS_ROOT>/guidelines/core/orchestration.md` の割当表)。
 
 - 説明 (起動時に付ける表示用の短いラベル): `working tree のレビュー`
 - 次の内容を渡す:
 
 ```
 HARNESS_ROOT=<HARNESS_ROOT の絶対パス>
+<HARNESS_ROOT の絶対パス>/agents/review-impl.md を Read し、その定義に従って振る舞え
 repo_dir: <git rev-parse --show-toplevel の結果>
 base_sha: <BASE_SHA>
 docs_hint: <docs/design/DESIGN.md や docs/design/features/ が存在すればそのパス。無ければ「なし (設計 docs の無いリポジトリ)」>

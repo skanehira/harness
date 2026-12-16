@@ -10,13 +10,13 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, TaskCreate, TaskUpdat
 
 設計 docs (DESIGN.md 等) と GitHub issue を前提にしない、依頼文をそのまま入力にできる薄い実装ループ。`dev-impl` が持つ issue 起点の進行 (issue コメントでの進捗記録・PR 作成と merge・worktree での並列実行)・`review-impl` の 4 項目統合レビュー (`focus: all`) は持たない。TDD の RED→GREEN→REFACTOR 順序はメインループが `<HARNESS_ROOT>/guidelines/core/tdd.md` に従い自律遵守する。
 
-順序を守っても「テストは通るが意味がない (トートロジー・実装詳細への依存)」は起きうる。これはメインループが自分で書いたテストを自己レビューしても見逃しやすいため、タスクごとに `review-impl` subagent (fresh context、`focus: tests`) を 1 観点だけ都度起動して検証する。
+順序を守っても「テストは通るが意味がない (トートロジー・実装詳細への依存)」は起きうる。これはメインループが自分で書いたテストを自己レビューしても見逃しやすい。そのため、タスクごとに `review-impl` の定義で動くサブエージェント (fresh context、`focus: tests`) を 1 観点だけ都度起動して検証する。
 
-**`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent (dev-impl-implementer・review-impl・tech-investigation) を起動するときは、依頼の本文の先頭に `HARNESS_ROOT=<その絶対パス>` の 1 行を入れる。
+**`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent は、`<HARNESS_ROOT>/guidelines/core/orchestration.md`「ハーネスの subagent の起動」の形で起動する。
 
 ## モデル方針
 
-本スキルの actor は frontmatter で `model: opus` を指定している。検証器の `review-impl` subagent は起動時に **`model: opus` を明示**する (原則: 実行器のモデル ≤ 検証器のモデル。`skills/README.md`「モデル方針」参照)。
+本スキルの actor は frontmatter で `model: opus` を指定している。検証器として `review-impl` の定義で動かすサブエージェントには、起動時に **`model: opus` を明示**する (原則: 実行器のモデル ≤ 検証器のモデル。`skills/README.md`「モデル方針」参照)。
 
 ## いつ使うか
 
@@ -34,7 +34,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, TaskCreate, TaskUpdat
 1. **タスク分解と見える化**: 依頼をタスク単位に分解してタスクリストに登録する
 2. **1 件ずつ実装**: タスクを進行中にし、メインループ直営で TDD 実装する (RED→GREEN→REFACTOR の順序は自律遵守するため、着手前にセッション未読なら `<HARNESS_ROOT>/guidelines/core/tdd.md` / `design.md` / `testing.md` を Read する)。TDD を適用しない判断 (typo 修正・宣言的 config 変更など) をした場合は理由を出力に明示する
 3. **テストゲート**: 関連テストを Bash で実行し exit code で green を確認する。テストの削除・skip・弱体化によるゲート通過は禁止 — やむを得ない場合は理由を明示してユーザーに判断を仰ぐ。`<HARNESS_ROOT>/agents/review-impl.md`「テストの弱体化」が弱体化に数えない削除は、ここでいう削除に当たらない。UI の表示や操作を変えたタスクでは、ビルド・lint・単体テストに加えて、実画面 (dev server とブラウザ。Playwright で操作してもよい) で主要な操作を行い、変更の核になる表示が出ることを確かめる。確かめられなければ完了扱いにしない。完了報告の「動作確認結果」に、確かめていないことと理由を書き、ユーザーの判断を仰ぐ
-4. **review-impl (テスト品質レビュー)**: テスト green 後、サブエージェント `review-impl` を `model: opus` 明示で起動する。prompt には `HARNESS_ROOT=<HARNESS_ROOT の絶対パス>` の行と `repo_dir` / `base_sha` (タスク開始時の HEAD) / `focus: tests` / `report_path` (例: `/tmp/review-impl-<task>.json`。findings 本体はこのファイルに書かれ、最終メッセージはパスと件数だけを返す契約) を含める (入出力契約は `agents/review-impl.md` が正本)。high と medium の finding があればメインループで直接 self-fix し、ステップ 3 に戻る (この往復も次項の失敗カウントに含める)。`decision` は直さずにユーザーに聞き、`preexisting` は直さずに完了報告で伝える。finding が無ければ次へ
+4. **review-impl (テスト品質レビュー)**: テスト green 後、サブエージェント `general-purpose` を `review-impl` の定義で、`model: opus` 明示で起動する。prompt は `<HARNESS_ROOT>/guidelines/core/orchestration.md`「ハーネスの subagent の起動」の 2 行で始める。2 行目は `<HARNESS_ROOT の絶対パス>/agents/review-impl.md を Read し、その定義に従って振る舞え` にする。続けて `repo_dir` / `base_sha` (タスク開始時の HEAD) / `focus: tests` / `report_path` (例: `/tmp/review-impl-<task>.json`。findings 本体はこのファイルに書かれ、最終メッセージはパスと件数だけを返す契約) を含める (入出力契約は `agents/review-impl.md` が正本)。high と medium の finding があればメインループで直接 self-fix し、ステップ 3 に戻る (この往復も次項の失敗カウントに含める)。`decision` は直さずにユーザーに聞き、`preexisting` は直さずに完了報告で伝える。finding が無ければ次へ
 5. **コミット**: review-impl 通過後、そのタスク単位で `<HARNESS_ROOT>/guidelines/core/commit.md` 準拠のコミットを作成する (push はしない)
 6. **タスクを完了にして次のタスクへ**: 全タスク消化まで 1〜5 を繰り返す
 7. **停止条件**: 同一タスクでステップ 3〜4 の同一アプローチが 2 回失敗したら戦略を変える、3 回失敗したら詰まっている箇所を具体化してユーザーにエスカレーションする。破壊的・不可逆操作 (force push・削除・外部公開) は必ず停止して確認する

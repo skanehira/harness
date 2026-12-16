@@ -12,7 +12,7 @@
 | ------------------------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **L: 新規プロダクト・大きい機能**                | `/dev-spec` (`cli`/`webapp` 指定可) → 人間が issue を確認 → `/dev-impl` | 設計ループ (要件〜PoC 検証〜DESIGN.md + docs/design/features/〜issue 生成) → 実装ループ (issue を依存順に自律実装。前提を満たせば着手できる issue を最大 3 並列)。issue はユースケース単位の親 (トラッキング) + その sub-issue の子で、親の進捗バーで UC ごとの進捗を俯瞰できる。Cloudflare フルスタック (D1 + Hono) の新規立ち上げは先に `/fullstack-app-builder` で scaffold + 環境構築してから `/dev-spec` に入る |
 | **M: 1 機能・リファクタの一括委任 (docs 不要)**  | `/dev-impl-quick`                                                       | 軽量実装ループ。タスク分解 → 直営 TDD → テストゲート → review-impl (focus: tests) → タスク単位コミット                                                                                                                                                                                                                                                                                                            |
-| **M: 単発の機能追加・リファクタ (対話しながら)** | plan mode → そのまま実装                                                | スキル不要。メインループ直営 TDD。まとまったテスト差分を書いたら完了前に `review-impl` を自分で起動する                                                                                                                                                                                                                                                                                                           |
+| **M: 単発の機能追加・リファクタ (対話しながら)** | plan mode → そのまま実装                                                | スキル不要。メインループ直営 TDD。まとまったテスト差分を書いたら、完了前に `review-impl` の定義でサブエージェントを自分で起動する                                                                                                                                                                                                                                                                                                           |
 | **S: バグ修正・typo**                            | 直接依頼                                                                | スキル不要。規約は `guidelines/core/` にある                                                                                                                                                                                                                                                                                                                                |
 
 **既存のプロダクトで issue から進める機能追加とバグ修正**は、規模ではなく issue の状態のラベルで入口が決まる。未整理は `/dev-triage`、`needs-design` は `/dev-feat-spec`、`ready` は `/dev-impl` で、設計 PR への指摘は `/dev-feat-spec <PR 番号>` で直させる。どれも人が手元で 1 つずつ起動する (issue 番号を渡すとその 1 件だけを扱う)。ラベルは各スキルが前提の確認で用意する。設計 PR か修正方針を承認したら、人が issue に `ready` を付けてから `/dev-impl` を起動する。`/dev-impl` は担当の印で取り合わないので同時に動かしてよいが、`/dev-triage` と `/dev-feat-spec` は同じリポジトリで同時に動かさない。状態の定義は `dev-triage/references/issue-states.md` にある。
@@ -62,7 +62,7 @@
 | ランタイム | 入れ方 |
 | --- | --- |
 | Claude Code | `claude plugin marketplace add skanehira/harness` のあと `claude plugin install harness@harness` |
-| Codex | `codex plugin marketplace add <このリポジトリの clone>` のあと `codex plugin add harness@harness`。subagent は `scripts/sync-subagents.ts agents ~/.codex/agents` で生成する |
+| Codex | `codex plugin marketplace add <このリポジトリの clone>` のあと `codex plugin add harness@harness` |
 | OpenCode | `opencode/harness.ts` を OpenCode のプラグインに加える |
 | deepseek-harness | 設定の `customSkillDirs` に、このリポジトリの clone の `skills/` を書く |
 
@@ -75,8 +75,8 @@
 skills/                # スキル (1 スキル 1 ディレクトリ)
 agents/                # subagent (dev-impl-implementer・review-impl・tech-investigation)
 guidelines/            # 規約 (core・backend・frontend)
-scripts/               # スキルと subagent が実行する deno のスクリプトと、Codex 向けの subagent の生成
-opencode/harness.ts    # OpenCode に skills と agents を登録するプラグイン
+scripts/               # スキルと subagent が実行する deno のスクリプト
+opencode/harness.ts    # OpenCode に skills を登録するプラグイン
 docs/DESIGN.md         # 構成と配り方の設計
 ```
 
@@ -98,9 +98,9 @@ docs/DESIGN.md         # 構成と配り方の設計
 | dev-spec (設計ループ)                                          | セッション継承 (最上位 tier 推奨)                                | 検証器が人間しかいないため、生成側を賢くする                                                                                                                                                           |
 | dev-spec のフェーズ 8・9 のチェック subagent (general-purpose) | `model: opus` (呼び出し時明示)                                   | 検証器は実行器より下げない                                                                                                                                                                             |
 | dev-impl / dev-impl-quick                                      | `model: opus` (frontmatter)                                      | 実装の質がそのまま成果物の質になるため実行器を下げない                                                                                                                                                 |
-| dev-impl-implementer subagent                                  | `model: opus` (frontmatter + 呼び出し時明示)                     | 実行器                                                                                                                                                                                                 |
-| review-impl subagent (統合レビュワー)                          | `model: opus` (frontmatter + 呼び出し時明示)                     | 検証器は実行器より下げない。**呼び出し時の明示を忘れないこと**。model 未指定は frontmatter ではなく親のセッションモデルを継承するため、frontmatter は防御にならない (機械ゲートは無いので自律遵守する) |
-| tech-investigation subagent (dev-spec のフェーズ 5)            | `model: opus` (frontmatter + 呼び出し時明示)                     | 「何をどこまで検証すれば行けると言えるか」を自分で設計する探索的な調査                                                                                                                                 |
+| dev-impl-implementer subagent                                  | `model: opus` (呼び出し時明示)                                   | 実行器                                                                                                                                                                                                 |
+| review-impl subagent (統合レビュワー)                          | `model: opus` (呼び出し時明示)                                   | 検証器は実行器より下げない。**呼び出し時の明示を忘れないこと**。定義ファイルを読ませて起動するので frontmatter の model は使われず、未指定なら親のセッションモデルを継承する (機械ゲートは無いので自律遵守する) |
+| tech-investigation subagent (dev-spec のフェーズ 5)            | `model: opus` (呼び出し時明示)                                   | 「何をどこまで検証すれば行けると言えるか」を自分で設計する探索的な調査                                                                                                                                 |
 | コミット実行・巨大出力のテスト実行                             | `model: haiku` (subagent)                                        | 機械実行。`guidelines/core/orchestration.md`「委譲の判断」                                                                                                                                        |
 | workflow-create-pr                                             | `model: haiku` (frontmatter。ユーザーが直接起動したときだけ効く) | dev-impl からは Skill ツール経由で起動されるので、dev-impl の opus とコンテキストで動く。非対話モードが差分の全文を読まず本文を生成し直さないのは、dev-impl のコンテキストを差分で埋めないため         |
 
@@ -114,7 +114,7 @@ docs/DESIGN.md         # 構成と配り方の設計
 
 |              | skill (`skills/<name>/SKILL.md`)         | agent (`agents/<name>.md`)               |
 | ------------ | ----------------------------------------------- | -------------------------------------------------- |
-| 用途         | ユーザー向けエントリポイント (`/<name>` で起動) | 内部 subagent (Agent ツールから起動)               |
+| 用途         | ユーザー向けエントリポイント (`/<name>` で起動) | 内部 subagent (汎用のサブエージェントに定義を読ませて起動) |
 | 役割         | 薄い orchestrator + 表示整形 + 確認ダイアログ   | 実体ロジック、構造化 JSON 返却                     |
 | コンテキスト | メインセッションと共有                          | 別セッション (分離、トークン効率)                  |
 | 並列化       | 単発                                            | 同一メッセージ内の複数 Agent tool_use で並列起動可 |
@@ -122,7 +122,7 @@ docs/DESIGN.md         # 構成と配り方の設計
 
 subagent への委譲は「並列化」と「親コンテキストの保護 (巨大出力の隔離)」と「fresh context の独立性 (実装者と別コンテキストのレビュー)」のために行う。逐次依存する修正・コミットは**メインループ直営** (`guidelines/core/orchestration.md`「委譲の判断」)。
 
-**dev-impl の実装だけがこの原則の明示的な例外**で、並列にしない (1 件ずつ実装する) 場合でも、issue の実装は `dev-impl-implementer` subagent に出す。issue が自己完結しているため親による文脈編纂が不要で、issue ごとに fresh context で始まることで長い run でもメインループのコンテキストが単調増加しない。前提は **implementer が葉である** (子 subagent を起動しない) こと — 葉性は `agents/dev-impl-implementer.md` の `tools` から `Agent` を除いて構造的に強制する (subagent には親の hooks が届かず、指示文では違反を検出できないため)。
+**dev-impl の実装だけがこの原則の明示的な例外**で、並列にしない (1 件ずつ実装する) 場合でも、issue の実装は `dev-impl-implementer` subagent に出す。issue が自己完結しているため親による文脈編纂が不要で、issue ごとに fresh context で始まることで長い run でもメインループのコンテキストが単調増加しない。前提は **implementer が葉である** (子 subagent を起動しない) こと。葉であることは、`agents/dev-impl-implementer.md` の本文の制約で守る。定義ファイルを読ませて起動するので frontmatter の `tools` は使われず、機械的に守らせる仕組みは無い。
 
 git index を共有する操作 (コミット) は並列化できないので親に残す。なお subagent の Bash は**呼び出しごとに cwd が親セッションのものへ戻る**ため、作業ディレクトリは引数で絶対パスを渡し `git -C <path>` を使わせる (`cd` の状態は次の呼び出しに残らない)。
 
@@ -137,7 +137,7 @@ git index を共有する操作 (コミット) は並列化できないので親
 | agent                  | 呼び出し元                                                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tech-investigation`   | `dev-spec` のフェーズ 5 (PoC 検証、並列 fan-out)                                                                                            |
-| `dev-impl-implementer` | `dev-impl` Step 2.2 (`mode: implement`) / Step 2.3 (`mode: fix`)、いずれもモデル: opus を明示。`tools` に `Agent` を持たない葉              |
+| `dev-impl-implementer` | `dev-impl` Step 2.2 (`mode: implement`) / Step 2.3 (`mode: fix`)、いずれもモデル: opus を明示。子 subagent を起動しない葉              |
 | `review-impl`          | `dev-impl` Step 2.3 (focus: all) / `dev-impl-quick` ステップ 4 (focus: tests) / `workflow-review` (focus: all)。いずれもモデル: opus を明示 |
 
 ## スキル一覧

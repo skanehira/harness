@@ -14,15 +14,15 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Bash, Agent, Skill, AskUserQuestio
 
 親 (このセッション) は薄いオーケストレーターに徹する: issue の順序管理 / subagent の起動 / コミット・PR・merge / issue のラベル・コメント操作。実装は implementer、検査は review-impl が fresh context で行う。
 
-**`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent (dev-impl-implementer・review-impl・tech-investigation) を起動するときは、依頼の本文の先頭に `HARNESS_ROOT=<その絶対パス>` の 1 行を入れる。
+**`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent は、`<HARNESS_ROOT>/guidelines/core/orchestration.md`「ハーネスの subagent の起動」の形で起動する。
 
 ## モデル方針
 
 | 役割 | 実行 | モデル |
 | --- | --- | --- |
 | オーケストレーション (本ループ) | メインセッション | opus (frontmatter 指定) |
-| 実装 | `dev-impl-implementer` subagent | opus を明示 |
-| レビュー | `review-impl` subagent | opus を明示 |
+| 実装 | `dev-impl-implementer` の定義で動く `general-purpose` subagent | opus を明示 |
+| レビュー | `review-impl` の定義で動く `general-purpose` subagent | opus を明示 |
 | コミット実行・巨大出力のテスト実行 (E2E 等) | `general-purpose` subagent | haiku を明示 (下記「Haiku への委譲」) |
 
 frontmatter の `model` が効くのは、ユーザーが `/dev-impl` を直接入力して起動した場合だけである。エージェントが自分の判断で起動した場合には効かないので、本スキルはユーザーが直接起動する。
@@ -276,13 +276,14 @@ gh issue comment "$N" --repo "$REPO_SLUG" --body "実装を開始します (dev-
 
 ### 2.2 実装 (implementer subagent)
 
-サブエージェント `dev-impl-implementer` を起動する (モデル: opus を明示)。完了を待ってから次の手順へ進む (待ち方は 2.0)。
+サブエージェント `general-purpose` を `dev-impl-implementer` の定義で起動する (モデル: opus を明示)。完了を待ってから次の手順へ進む (待ち方は 2.0)。
 
 - 説明: `issue #<N> の実装`
 - 次の内容を渡す:
 
 ```
 HARNESS_ROOT=<HARNESS_ROOT の絶対パス>
+<HARNESS_ROOT の絶対パス>/agents/dev-impl-implementer.md を Read し、その定義に従って振る舞え
 mode: implement
 repo_dir: <WORK_DIR>
 base_sha: <BASE_SHA>
@@ -353,7 +354,7 @@ r<k> (k ≥ 2) の修正の差分は、`tree-<N>-r<k-1>.txt` と `tree-<N>-r<k>.
 - **分け方**: 10 ファイル以下なら 1 体にする。超えたら、パスの順に並べて 10 ファイルずつの組に分ける。組は 3 つまでとし、超えるときは 1 組のファイル数を増やす。同じディレクトリのファイルと、ファイル名からソースとテストの対応が分かるファイルは、同じ組に入れる。10 と 3 は初期値で、`coverage.unscanned` が出続けるなら 1 組のファイル数を減らす
 - **テスト方針と E2E の確認**: 1 組目のレビュワーだけを `primary: true` にする。差分の全ファイルにまたがる確認を 1 体に寄せるためである
 
-組ごとにサブエージェント `review-impl` を起動する (モデル: opus を明示)。組が 2 つ以上なら、同一ターンで全員を起動して並列に動かす。全員の完了を待ってから次の手順へ進む (待ち方は 2.0)。
+組ごとに、サブエージェント `general-purpose` を `review-impl` の定義で起動する (モデル: opus を明示)。組が 2 つ以上なら、同一ターンで全員を起動して並列に動かす。全員の完了を待ってから次の手順へ進む (待ち方は 2.0)。
 
 **並列に動かせない理由があれば、組に分けたまま 1 体ずつ順に起動する。** 例は、テストが固定のポートを使うとき (2.0 の前提 2 を満たさないとき) と、テストが共有の DB やファイルに書き込むときである。並列のレビュワーが同じ資源を取り合うと、誤った指摘が出る。順に起動しても、網羅を r1 で済ませる点は変わらない。
 
@@ -362,6 +363,7 @@ r<k> (k ≥ 2) の修正の差分は、`tree-<N>-r<k-1>.txt` と `tree-<N>-r<k>.
 
 ```
 HARNESS_ROOT=<HARNESS_ROOT の絶対パス>
+<HARNESS_ROOT の絶対パス>/agents/review-impl.md を Read し、その定義に従って振る舞え
 repo_dir: <WORK_DIR>
 base_sha: <BASE_SHA>
 issue_number: <N>
@@ -390,10 +392,11 @@ jq -s '{base_sha: .[0].base_sha, focus: .[0].focus,
 
 #### r2 以降: 修正の差分を確認する
 
-確認レビューは、サブエージェント `review-impl` を 1 体だけ起動する (モデル: opus を明示)。`primary` は既定の `true` のままにする。完了を待ってから次の手順へ進む (待ち方は 2.0)。説明は `issue #<N> のレビュー r<k>` にし、次の内容を渡す。
+確認レビューは、サブエージェント `general-purpose` を `review-impl` の定義で 1 体だけ起動する (モデル: opus を明示)。`primary` は既定の `true` のままにする。完了を待ってから次の手順へ進む (待ち方は 2.0)。説明は `issue #<N> のレビュー r<k>` にし、次の内容を渡す。
 
 ```
 HARNESS_ROOT=<HARNESS_ROOT の絶対パス>
+<HARNESS_ROOT の絶対パス>/agents/review-impl.md を Read し、その定義に従って振る舞え
 repo_dir: <WORK_DIR>
 base_sha: <BASE_SHA>
 issue_number: <N>
@@ -432,10 +435,11 @@ review JSON が無い・パース不能の場合も同様に 1 回再起動 → 
 
 high と medium の両方を今の PR で直すのは、review-impl の severity が「この差分で直す」ことを表すためである。後に回すのは、`preexisting` (差分が触っていないファイルにある、差分より前からある小さいか直し方の決まらない不具合) と、後の issue がどうせ書き換える箇所だけにする。直し方の決まらない小さな指摘は `medium` として届き、implementer が設計の方針から直し方を選ぶ。
 
-直す指摘が 1 件以上あれば、implementer を `mode: fix` で起動して、high と medium をまとめて直させる。説明は `issue #<N> の修正 fix<k>` にし、次の内容を渡す。サブエージェント `dev-impl-implementer` を起動する (モデル: opus を明示)。完了を待ってから次の手順へ進む (待ち方は 2.0)。
+直す指摘が 1 件以上あれば、implementer を `mode: fix` で起動して、high と medium をまとめて直させる。説明は `issue #<N> の修正 fix<k>` にし、次の内容を渡す。サブエージェント `general-purpose` を `dev-impl-implementer` の定義で起動する (モデル: opus を明示)。完了を待ってから次の手順へ進む (待ち方は 2.0)。
 
 ```
 HARNESS_ROOT=<HARNESS_ROOT の絶対パス>
+<HARNESS_ROOT の絶対パス>/agents/dev-impl-implementer.md を Read し、その定義に従って振る舞え
 mode: fix
 repo_dir: <WORK_DIR>
 base_sha: <BASE_SHA>

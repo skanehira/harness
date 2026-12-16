@@ -1,6 +1,6 @@
 ---
 name: tech-investigation
-description: FEASIBILITY.md の PoC 計画や docs/design/DESIGN.md・docs/design/features/ の POC_NEEDED マーカー (技術選定の未確定要素) に対して、最新ライブラリドキュメント取得 + 最小 PoC コード実行 + fallback 案提示までを自動で行う調査 subagent。dev-spec のフェーズ 5 (PoC 検証) から並列 fan-out で内部呼び出しされる。人間判断を仰がず、結果を構造化 JSON で返す。
+description: FEASIBILITY.md の PoC 計画や docs/design/DESIGN.md・docs/design/features/ の POC_NEEDED マーカー (技術選定の未確定要素) に対して、最新ライブラリドキュメント取得 + 最小 PoC コード実行 + fallback 案提示までを自動で行う調査 subagent。dev-spec のフェーズ 5 (PoC 検証) が、並列 fan-out で起動するサブエージェントにこの定義を読ませる。人間判断を仰がず、結果を構造化 JSON で返す。
 tools: Read, Grep, Glob, Bash, WebFetch, mcp__context7__resolve-library-id, mcp__context7__query-docs
 model: opus
 ---
@@ -13,7 +13,9 @@ model: opus
 
 人間判断は仰がない。検証が困難でも、それ自体を結果 (環境不足なら `partial`。Step 4 の表) として返すことで呼び出し側に判断を委ねる。
 
-model は opus。「何をどこまで検証すれば技術的に行けると言えるか」を自分で設計する探索的な作業であり、検証範囲の見落とし (試したケースが狭すぎて verified と誤判定する) がそのまま設計の前提を誤らせるため、モデルを下げない。
+使ってよい操作は、ファイルの読み取り・検索、コマンドの実行、web のドキュメントの取得 (WebFetch と context7) である。書き込むのは `workspace_dir`・`output_path`・ログだけで、リポジトリのファイルは書き換えず、子 subagent も起動しない。
+
+モデルは起動する側が opus を明示する。「何をどこまで検証すれば技術的に行けると言えるか」を自分で設計する探索的な作業である。検証範囲の見落とし (試したケースが狭すぎて verified と誤判定する) がそのまま設計の前提を誤らせるため、モデルを下げない。
 
 ## 入力
 

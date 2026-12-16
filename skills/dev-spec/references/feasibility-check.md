@@ -210,7 +210,7 @@ FEASIBILITY.md の「## PoC計画」節の下に、計画ごとに次の形で�
 - **目的** は 1 行で書く。dev-spec のフェーズ 5 が tech-investigation に渡す `scope` と、dev-spec のフェーズ 6・7 が書く `POC_NEEDED` マーカーの `scope` はこの行から取る
 - **risk** と **blocker** は、POC_STATUS 行と `POC_NEEDED` マーカーへそのまま写される値である
 
-この PoC 計画は直後の dev-spec のフェーズ 5 ([poc-verification.md](poc-verification.md)) で `tech-investigation` subagent により実際に検証される。`blocker=true` の計画は dev-spec のフェーズ 5 での解決が必須。
+この PoC 計画は直後の dev-spec のフェーズ 5 ([poc-verification.md](poc-verification.md)) で、`tech-investigation` の定義で動くサブエージェントが実際に検証する。`blocker=true` の計画は dev-spec のフェーズ 5 での解決が必須。
 
 **遷移条件**: PoC計画が完成したら手順 6へ
 
@@ -302,7 +302,7 @@ FEASIBILITY.md が既にある場合 (dev-spec のフェーズ 5 の「再検討
 
 このフェーズが残した PoC 計画は、後段で次のように扱われる:
 
-1. **dev-spec のフェーズ 5 (PoC 検証)**: `status=unresolved` の計画を `tech-investigation` subagent の並列 fan-out で実際に検証し、結果 (verified / fallback 採用 / スコープ縮小) を FEASIBILITY.md の「PoC 結果」に記録する。未解決の blocker=true が残る限り設計書生成 (dev-spec のフェーズ 6) に進めない
+1. **dev-spec のフェーズ 5 (PoC 検証)**: `status=unresolved` の計画を、`tech-investigation` の定義で動くサブエージェントの並列 fan-out で実際に検証する。結果 (verified / fallback 採用 / スコープ縮小) は FEASIBILITY.md の「PoC 結果」に記録する。未解決の blocker=true が残る限り設計書生成 (dev-spec のフェーズ 6) に進めない
 2. **dev-spec のフェーズ 6・7 (design-doc / feature-doc)**: 検証済みの PoC 結果を技術選定の根拠として DESIGN.md に反映する。未検証で残った `blocker=false` の計画のみ `POC_NEEDED` マーカーとして、DESIGN.md の該当節 (dev-spec のフェーズ 6) または docs/design/features/ の該当ファイル (機能単体の契約に属するもの。dev-spec のフェーズ 7) に転記する (マーカーの書式は [design-doc.md](design-doc.md) の記入基準)
 3. **実装ループ (`/dev-impl`)**: 起動時に `blocker=true` マーカーの残存をチェックし、見つけたら実装に入らず dev-spec のフェーズ 5 への差し戻しを案内する (安全網)
 

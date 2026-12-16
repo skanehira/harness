@@ -9,7 +9,7 @@ harness は開発用のスキルと subagent を配布する[プラグイン](do
 | 変更する内容                   | 編集先                                                                           |
 | ------------------------------ | -------------------------------------------------------------------------------- |
 | スキルの手順と入出力           | `skills/<名前>/SKILL.md`。資料は同階層の `references/`、テンプレートは `assets/` |
-| subagent の指示                | `agents/<名前>.md`。Codex 用の TOML は `scripts/sync-subagents.ts` で生成します  |
+| subagent の指示                | `agents/<名前>.md`。起動の形は `guidelines/core/orchestration.md` にあります |
 | 共通の規約                     | `guidelines/core/`                                                               |
 | プラグイン定義と OpenCode 連携 | `.claude-plugin/` と `opencode/harness.ts`                                       |
 
@@ -17,7 +17,7 @@ harness は開発用のスキルと subagent を配布する[プラグイン](do
 
 スキル名は `dev-impl` のように小文字とハイフンで書き、ディレクトリ名と `name` をそろえます。TypeScript とシェルのインデントは空白 2 個、Python は 4 個です。
 
-スキル内の参照は `<HARNESS_ROOT>/guidelines/core/testing.md` のように書きます。`<HARNESS_ROOT>` は `SKILL.md` のあるディレクトリから 2 階層上の絶対パスです。subagent への依頼は `HARNESS_ROOT=<絶対パス>` の行で始めてください。
+スキル内の参照は `<HARNESS_ROOT>/guidelines/core/testing.md` のように書きます。`<HARNESS_ROOT>` は `SKILL.md` のあるディレクトリから 2 階層上の絶対パスです。subagent は名前で起動せず、`guidelines/core/orchestration.md`「ハーネスの subagent の起動」の形で依頼してください。
 
 ## ローカル実行と文書の検査
 

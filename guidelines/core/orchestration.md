@@ -11,13 +11,13 @@ CLAUDE.md「全タスク共通」のモデル選択と「実装時」の委譲�
 | 役割                                     | 実行場所                      | モデル                                                                                                     | 例                                                          |
 | ---------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | オーケストレーション・設計・評価統合     | メインループ                  | セッションモデル                                                                                           | タスク分解、設計判断、レビュー結果の裁定                    |
-| 検証器                                   | subagent                      | 各 agent の frontmatter に従い呼び出し時も明示 (一律 `opus`) | review-* の観点別レビュー                                   |
+| 検証器                                   | subagent                      | 起動時に明示 (一律 `opus`) | review-* の観点別レビュー                                   |
 | 調査 (複数ファイル・複数観点 / 巨大出力) | subagent fan-out (Explore 等) | `opus` を明示                                                                                              | コードベース横断調査、ログ・セッション履歴の解析            |
 | 実装 (連続コンテキスト必要)              | メインループ直営              | セッションモデル                                                                                           | TDD の RED→GREEN→REFACTOR                                   |
 | 実装 (自己完結 × 並列可)                 | subagent fan-out              | `opus` を明示                                                                                              | 独立ファイル群の一括変換                                    |
 | 機械実行                                 | subagent                      | `haiku`                                                                                                    | E2E テスト実行、コミット実行 |
 
-Agent ツールの `model` は**未指定だと親のセッションモデルを継承する** (agent 定義の frontmatter は防御にならない)。最上位 tier のセッションでは委譲しても安くならないため、調査・実装の fan-out では必ず model を明示する。**これを強制する機械ゲートは無いので自律遵守する。**
+Agent ツールの `model` は**未指定だと親のセッションモデルを継承する**。ハーネスの subagent は定義ファイルを読ませて起動するので、定義の frontmatter の `model` は使われない。最上位 tier のセッションでは委譲しても安くならないため、調査・実装の fan-out では必ず model を明示する。**これを強制する機械ゲートは無いので自律遵守する。**
 
 Codex も既定は同じ継承で、優先順位は「spawn 時の明示指定 > `[agents] default_subagent_model` > 親エージェントの値」である。違いは**呼び出し側の規律に頼らず設定で固定できる**点で、Codex の設定 (`config.toml`) に `[agents] default_subagent_model` を書けば書き忘れの失敗モードごと消える。設定していない環境では、Claude Code と同じく明示が要る。
 
@@ -26,6 +26,21 @@ Codex も既定は同じ継承で、優先順位は「spawn 時の明示指定 >
 ## モデルフォールバック規定
 
 - ハーネス内のモデル指定 (agents / skills の frontmatter、サブエージェント起動時の model 指定) は固定 ID ではなく **alias (`opus` / `sonnet` / `haiku`)** を使う。alias はその時点の推奨版に解決されるため世代交代に自動追従する
+
+## ハーネスの subagent の起動
+
+ハーネスの subagent (`<HARNESS_ROOT>/agents/` にある dev-impl-implementer・review-impl・tech-investigation) は、名前で起動しない。汎用のサブエージェントを起動し、依頼の先頭で定義ファイルを Read させる。汎用のサブエージェントは、Claude Code では `general-purpose`、Codex と OpenCode では各ランタイムの汎用の子エージェントである。どのランタイムでもこの形で起動する。理由は `<HARNESS_ROOT>/docs/DESIGN.md`「subagent の起動」にある。
+
+依頼の本文は次の 2 行で始め、その後に各スキルが決めた入力を続ける。`<HARNESS_ROOT の絶対パス>` には、起動する側が持っている `<HARNESS_ROOT>` の値を書く。スキルの本文では、この起動を「サブエージェント `general-purpose` を `<名前>` の定義で起動する」と書く。
+
+```
+HARNESS_ROOT=<HARNESS_ROOT の絶対パス>
+<HARNESS_ROOT の絶対パス>/agents/<名前>.md を Read し、その定義に従って振る舞え
+```
+
+- モデルは起動する側が毎回明示する (上の割当表。ハーネスの subagent は一律 `opus`)。定義ファイルの frontmatter の `model` は、この起動では使われない
+- frontmatter の `tools` も使われない。使ってよい操作は各定義の本文に書いてあり、サブエージェントはそれに従う。dev-impl-implementer が子 subagent を起動しないことも、本文の制約で守る
+- 定義ファイルの frontmatter は、Claude Code のプラグインとしての形を保つために残している。スキルは frontmatter の `name` では起動しない
 
 ## 委譲の判断
 
