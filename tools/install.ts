@@ -83,7 +83,7 @@ async function installClaude(run: Runner, log: (s: string) => void) {
   } else {
     await must(run, "claude", ["plugin", "install", "harness@harness"]);
   }
-  log("Claude Code: marketplace skanehira/harness のプラグイン harness を入れた");
+  log("Claude Code: marketplace harness のプラグイン harness@harness を入れた");
 }
 
 async function installCodex(harnessDir: string, codexHome: string, run: Runner, log: (s: string) => void) {
