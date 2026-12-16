@@ -78,7 +78,9 @@ async function installClaude(run: Runner, log: (s: string) => void) {
     await must(run, "claude", ["plugin", "marketplace", "add", "skanehira/harness"]);
   }
   const plugins = JSON.parse(await must(run, "claude", ["plugin", "list", "--json"]));
-  if (!plugins.some((p: { id: string }) => p.id === "harness@harness")) {
+  if (plugins.some((p: { id: string }) => p.id === "harness@harness")) {
+    await must(run, "claude", ["plugin", "update", "harness@harness"]);
+  } else {
     await must(run, "claude", ["plugin", "install", "harness@harness"]);
   }
   log("Claude Code: marketplace skanehira/harness のプラグイン harness を入れた");

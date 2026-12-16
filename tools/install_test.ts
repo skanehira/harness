@@ -13,8 +13,8 @@ Deno.test("replaceMarkedBlock_replaces_only_between_markers", () => {
   assertEquals(replaceMarkedBlock(before, "new = 1\n"), `a = 1\n\n${BEGIN}\nnew = 1\n${END}\nb = 2\n`);
 });
 
-Deno.test("replaceMarkedBlock_is_idempotent", () => {
-  const once = replaceMarkedBlock("a = 1\n", "x = 2\n");
+Deno.test("replaceMarkedBlock_on_an_empty_file_is_idempotent", () => {
+  const once = replaceMarkedBlock("", "x = 2\n");
   assertEquals(replaceMarkedBlock(once, "x = 2\n"), once);
 });
 
@@ -145,6 +145,7 @@ Deno.test("install_updates_instead_of_adding_when_claude_already_has_harness", a
   await install({ ...dirs, run, log: () => {} });
   assertEquals(calls.filter((c) => c.cmd === "claude" && !c.args.includes("--json") && !c.args.includes("--version")), [
     { cmd: "claude", args: ["plugin", "marketplace", "update", "harness"] },
+    { cmd: "claude", args: ["plugin", "update", "harness@harness"] },
   ]);
 });
 
