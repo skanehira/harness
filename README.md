@@ -63,10 +63,10 @@
 
 | ランタイム | `tools/install.ts` がすること |
 | --- | --- |
-| Claude Code | marketplace `skanehira/harness` を足し (あれば更新し)、プラグイン `harness@harness` を入れる |
-| Codex | clone を marketplace として足し、プラグイン `harness@harness` を入れる。subagent は `~/.codex/config.toml` の `agents.<名前>.config_file` で clone の `codex/agents/<名前>.toml` を指す |
+| Claude Code | marketplace `skanehira/harness` を足し (あれば更新し)、プラグイン `harness@harness` を入れる (入っていれば、marketplace の新しい `version` に更新する) |
+| Codex | clone を marketplace として足し、プラグイン `harness@harness` を入れる。subagent は `~/.codex/config.toml` の `agents.<名前>.config_file` で clone の `codex/agents/<名前>.toml` を指す。`~/.codex/agents/` に古い生成物 (`scripts/sync-subagents.ts` が作った TOML) があれば消す |
 | OpenCode | `~/.config/opencode/plugins/harness.ts` に、clone の `opencode/plugin.ts` を読み込む 1 行を書く |
-| dsh | `~/.dsh/profiles/` の `acp` 以外の各プロファイルの `cordis.patch.yml` に、スキルの置き場所 (clone の `dsh/skills`) と subagent のプリセットを書く |
+| dsh | `~/.dsh/profiles/` の `acp` 以外の各プロファイルの `cordis.patch.yml` に、スキルの置き場所 (clone の `dsh/skills`) と subagent のプリセットを書く。層が空の配列 `[]` だけなら、その行を消してから書く |
 
 書き足す範囲は目印の行で囲み、目印の外の設定は変えない。コマンドが見つからないランタイムは飛ばして知らせる。版は `.claude-plugin/plugin.json` の `version` で確かめる。
 
