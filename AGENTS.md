@@ -37,6 +37,19 @@ python3 src/skills/workflow-doc-write/scripts/doc_check.py AGENTS.md
 python3 src/skills/yomiyasu/scripts/yomiyasu_lint.py AGENTS.md
 ```
 
+## ランタイムでの動作確認
+
+生成物が各ランタイムで動くかは、動作確認用のスキル `utility-harness-smoke` と subagent `harness-smoke-agent` で確かめます。どちらも合言葉を 1 つずつ持ち、その合言葉は定義のファイルにしか書かれていません。返答に合言葉があれば、その定義が読み込まれたと分かります。
+
+| 確かめること | 依頼の文 (Claude Code では名前に `harness:` を付けます) | 返答に出る合言葉 |
+| --- | --- | --- |
+| スキルを実行できる | スキル utility-harness-smoke を読み込み、その手順どおりに返答してください | `SMOKE-SKILL-OK-7c41` |
+| サブエージェントを実行できる | サブエージェント harness-smoke-agent を起動し、「合言葉を返して」と頼んで、返ってきた文をそのまま報告してください | `SMOKE-AGENT-OK-2b9e` |
+| スキルからサブエージェントを呼べる | スキル utility-harness-smoke を読み込んでください。依頼: サブエージェントも起動して、その手順どおりに返答してください | 両方 |
+| サブエージェントでスキルを使える | サブエージェント harness-smoke-agent を起動し、「合言葉を返して。スキルも読み込んで」と頼んで、返ってきた文をそのまま報告してください | 両方 (サブエージェントの返答の中に) |
+
+端末の設定を変えずに確かめるときは、`CODEX_HOME`・`DSH_HOME`・`XDG_CONFIG_HOME`・`CLAUDE_CONFIG_DIR` を一時ディレクトリに向けて `tools/install.ts` を実行し、同じ変数のまま各ランタイムを起動します。Claude Code は、`claude -p` に `--plugin-dir "$PWD/claude"` を渡しても確かめられます。
+
 ## テスト
 
 まず、変更前の実装で失敗するテストを書きます。`test_levels_cycle_exits_3` のように、対象・条件・期待結果を名前に含めてください。

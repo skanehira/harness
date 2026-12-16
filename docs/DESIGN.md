@@ -32,8 +32,8 @@
 
 | 種類 | 置くもの |
 | --- | --- |
-| スキル (18 本) | 開発の流れの 15 本 (dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、yomiyasu、utility-harness-measure、utility-session-profile) と、アプリの雛形づくりと設計の 3 本 (fullstack-app-builder、demo-site-builder、llm-feature-design) |
-| subagent (3 本) | dev-impl-implementer、review-impl、tech-investigation |
+| スキル (19 本) | 開発の流れの 15 本 (dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、yomiyasu、utility-harness-measure、utility-session-profile) と、アプリの雛形づくりと設計の 3 本 (fullstack-app-builder、demo-site-builder、llm-feature-design)、ハーネスの動作確認用の utility-harness-smoke |
+| subagent (4 本) | dev-impl-implementer、review-impl、tech-investigation、動作確認用の harness-smoke-agent |
 | 規約 | `guidelines/core/` の tdd・implementation・verification・design・testing・commit・investigation・orchestration (スキルが使う部分) と `references/`、質問の形式 (`questions.md`)、`guidelines/backend/` の go・rust、`guidelines/frontend/react/` |
 | 配るスクリプト | `scripts/` の `check-ac-coverage.ts`・`mutate-check.ts` と各テスト |
 | OpenCode の読み込み用のプラグイン | `opencode/plugin.ts` |
