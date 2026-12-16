@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "harness",
-      "source": "./",
+      "source": "./claude",
       "description": "開発の流れ (設計・実装・レビュー・文書) のスキル・subagent・規約"
     }
   ]
