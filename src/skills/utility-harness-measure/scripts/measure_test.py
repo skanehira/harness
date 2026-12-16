@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -379,7 +380,12 @@ class ChildCommandTest(unittest.TestCase):
         i = cmd.index("--plugin-dir")
         self.assertEqual(cmd[i + 1], "/h/harness")
 
+    def test_plugin_dir_from_a_copy_without_manifest_is_the_claude_dir_beside_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = Path(d) / "codex" / "skills" / "utility-harness-measure" / "scripts" / "measure.py"
+            self.assertEqual(measure.claude_plugin_dir(script), Path(d) / "claude")
+
     def test_default_plugin_dir_is_the_root_of_this_harness(self):
         cmd = measure.child_command("do it", "claude-opus-5-5")
         root = Path(cmd[cmd.index("--plugin-dir") + 1])
-        self.assertTrue((root / "skills" / "utility-harness-measure" / "SKILL.md").is_file())
+        self.assertTrue((root / ".claude-plugin" / "plugin.json").is_file())

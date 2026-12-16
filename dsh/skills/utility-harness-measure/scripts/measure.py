@@ -200,7 +200,14 @@ def scenarios_of(topic, names):
     return names
 
 
-HARNESS_ROOT = Path(__file__).resolve().parents[3]
+def claude_plugin_dir(script=Path(__file__).resolve()):
+    root = script.parents[3]
+    if (root / ".claude-plugin" / "plugin.json").is_file():
+        return root
+    return root.parent / "claude"
+
+
+HARNESS_ROOT = claude_plugin_dir()
 
 
 def harness_revision(root=HARNESS_ROOT):
