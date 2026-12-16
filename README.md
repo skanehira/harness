@@ -68,7 +68,7 @@
 | OpenCode | `~/.config/opencode/plugins/harness.ts` に、clone の `opencode/plugin.ts` を読み込む 1 行を書く |
 | dsh | `~/.dsh/profiles/` の `acp` 以外の各プロファイルの `cordis.patch.yml` に、スキルの置き場所 (clone の `dsh/skills`) と subagent のプリセットを書く。層が空の配列 `[]` だけなら、その行を消してから書く |
 
-書き足す範囲は目印の行で囲み、目印の外の設定は変えない。コマンドが見つからないランタイムは飛ばして知らせる。版は `.claude-plugin/plugin.json` の `version` で確かめる。
+書き足す範囲は目印の行で囲む。目印の外で変えるのは、上の表に書いた 2 つ (dsh の層の `[]` だけの行と、`~/.codex/agents/` の古い生成物) だけである。コマンドが見つからないランタイムは飛ばして知らせる。版は `.claude-plugin/plugin.json` の `version` で確かめる。
 
 ## ディレクトリ構成
 
