@@ -161,6 +161,8 @@ issue の本文を、/dev-impl が読む形に書き直した下書きを作る 
 
 ### 6. 別のコンテキストで検査する
 
+画面・操作・入力欄・計算した値の表示を足すか変える設計では、起動する前に `<HARNESS_ROOT>/skills/dev-spec/references/feature-doc.md` の記入基準「画面と入力を変える設計は、検査に出す前に自分で点検する」の観点を一巡し、当たる観点の決定を設計書 (修正方針のときは issue の本文の下書き) に書き終えておく。
+
 書き手は自分の書き漏れを見つけにくいので、`general-purpose` の subagent を**モデル: opus を明示**して 1 本起動し、完了を待つ。渡すもの: 変えた設計書のパス (と `git diff origin/$DEFAULT` の出力のファイル)、書き直した issue の本文 (子があれば子も) のファイル、着手可能の基準 (`<HARNESS_ROOT>/skills/dev-triage/references/issue-states.md`「着手可能の基準」と、対象リポジトリの `docs/ISSUE_TRIAGE.md` があればその基準)、`docs/design/OVERVIEW.md` (あれば、変えていなくても)、`<HARNESS_ROOT>/skills/dev-spec/references/overview-doc.md` と `feature-doc.md`。指示文に含める観点:
 
 1. **落とし漏れ**: issue が求めることが、設計書と受け入れ基準にすべて現れているか。足した受け入れ基準が「テスト方針」の表に写っているか。レベルを `なし (<理由>)` にした行の理由が `<HARNESS_ROOT>/guidelines/core/testing.md`「テストを書くかを先に決める」の 2 つの軸に沿っているか。表でレベルを E2E にした行が、すべて `E2E 対象動線:` の行に同じ文面で書き写されているか (漏れは medium。その画面が PR の動作確認のスクリーンショットに載らなくなるため)

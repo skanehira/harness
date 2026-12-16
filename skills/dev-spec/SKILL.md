@@ -185,6 +185,8 @@ rg -n 'POC_NEEDED:.*blocker=true' docs/design/DESIGN.md docs/design/features/ 2>
 
 続けて `sh <HARNESS_ROOT>/skills/dev-spec/scripts/placement-check.sh docs/design` をリポジトリの最上位で実行し、何も出力しなくなるまで直す。作り手が 2 本以上あるファイルと、作り手が無いファイルは、`references/feature-doc.md` の記入基準「実装先ファイルの作り手を 1 本に決める」に従って作り手を 1 本に決め、ほかを「足す」にする。「作る / 足す」の列が無い旧い形の表は、部分実行と更新モードでも全機能設計書に列を足す (作り手の検査は全機能設計書を見ないと判定できないため)。
 
+検査を起動する前に、画面・操作・入力欄・計算した値の表示を足すか変える機能設計書について、`references/feature-doc.md` の記入基準「画面と入力を変える設計は、検査に出す前に自分で点検する」の観点を一巡し、当たる観点の決定を書き終えておく。
+
 `general-purpose` subagent を**モデル: opus を明示**して 1 本起動し、完了を待ってから結果の分岐へ進む。機能設計書が 8 本を超える場合は分担して並列に起動する (同じ段の複数起動は並列でよい)。観点 3・4 は機能設計書ごとに判定できるので、機能設計書を分けて複数本に持たせる。観点 1・2・5・6・7・8 はセット全体を見ないと判定できないので、全文を読む 1 本に残す。指示文に含める内容:
 
 > docs/design/USECASES.md (あれば)・docs/design/DESIGN.md・docs/design/OVERVIEW.md・docs/design/features/*.md を**全文 Read** し、照合用に docs/design/FEASIBILITY.md と docs/design/UI_SKETCH.html (それぞれあれば) も Read して、次を検査して指摘だけを返せ (修正はしない):
