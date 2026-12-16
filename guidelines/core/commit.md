@@ -23,6 +23,8 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 
 改行を含むメッセージは HEREDOC (`git commit -m "$(cat <<'EOF' ... EOF)"`) で渡す。
 
+**帰属・共著者の行は、コミットの前に上の 2 行と照合する。** 依頼文や渡されたメッセージ全文の行が上の 2 行と食い違えば、黙ってどちらかを選ばず、コミットの前に依頼元 (親・ユーザー) に確かめる。コミット後は `git log -1 --pretty=%B` の末尾を上の 2 行と突き合わせる。
+
 ### 変更タイプのプレフィックス
 
 Tidy First (<HARNESS_ROOT>/guidelines/core/tdd.md) に基づき、subject に変更タイプを明示する：
