@@ -32,7 +32,7 @@
 
 | 種類 | 置くもの |
 | --- | --- |
-| スキル (19 本) | 開発の流れの 15 本 (dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、yomiyasu、utility-harness-measure、utility-session-profile) と、アプリの雛形づくりと設計の 3 本 (fullstack-app-builder、demo-site-builder、llm-feature-design)、ハーネスの動作確認用の utility-harness-smoke |
+| スキル (20 本) | 開発の流れの 16 本 (dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、utility-library-research、yomiyasu、utility-harness-measure、utility-session-profile) と、アプリの雛形づくりと設計の 3 本 (fullstack-app-builder、demo-site-builder、llm-feature-design)、ハーネスの動作確認用の utility-harness-smoke |
 | subagent (4 本) | dev-impl-implementer、review-impl、tech-investigation、動作確認用の harness-smoke-agent |
 | 規約 | `guidelines/core/` の tdd・implementation・verification・design・testing・commit・investigation・orchestration (スキルが使う部分) と `references/`、質問の形式 (`questions.md`)、`guidelines/backend/` の go・rust、`guidelines/frontend/react/` |
 | 配るスクリプト | `scripts/` の `check-ac-coverage.ts`・`mutate-check.ts` と各テスト |
@@ -267,7 +267,7 @@ sukuna は、設定したこのリポジトリを起動時に clone し、選ん
 | `src/opencode/plugin.ts` | OpenCode に、写した先の `opencode/` の `skills/` と `agents/` を実体のパスで登録するプラグイン | このリポジトリ (`tools/build.ts` が `opencode/` に写す) | OpenCode |
 | `tools/install.ts` | 端末の各ランタイムに生成物を登録する導入スクリプト | このリポジトリ | 開発者、ほかの利用者 |
 | `<HARNESS_ROOT>` | スキル・subagent・規約の中のパスの起点になる、読み込まれているランタイムのディレクトリの絶対パス。subagent には依頼の本文の `HARNESS_ROOT=` の行で渡す | スキル (自分の置き場所から求める) | スキル・subagent・規約を読むエージェント |
-| `guidelines/core/questions.md` | 判断を求めるときの質問の形式 | collaboration.md から移す | dev-impl、dev-feat-spec、dev-triage、utility-harness-measure |
+| `guidelines/core/questions.md` | 判断を求めるときの質問の形式 | collaboration.md から移す | dev-impl、dev-feat-spec、dev-triage、workflow-doc-write、utility-harness-measure、utility-library-research |
 
 ## 未解決の論点
 
