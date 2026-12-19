@@ -28,11 +28,11 @@
 
 ## 置くもの
 
-開発の流れが閉じる範囲と、その入口になるアプリの雛形づくりのスキルを置く。個人用の設定とスキルは dotfiles に残す。下の表のパスは、原本の置き場所 `src/` からの相対パスである (「ディレクトリ構成」)。
+開発の流れが閉じる範囲、その入口になるアプリの雛形づくり、スキルを作ってレビューするためのスキルを置く。個人用の設定とスキルは dotfiles に残す。下の表のパスは、原本の置き場所 `src/` からの相対パスである (「ディレクトリ構成」)。
 
 | 種類 | 置くもの |
 | --- | --- |
-| スキル (21 本) | 開発の流れの 17 本 (dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、dev-bugfix、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、utility-library-research、yomiyasu、utility-harness-measure、utility-session-profile) と、アプリの雛形づくりと設計の 3 本 (fullstack-app-builder、demo-site-builder、llm-feature-design)、ハーネスの動作確認用の utility-harness-smoke |
+| スキル (23 本) | 開発の流れの 17 本 (dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、dev-bugfix、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、utility-library-research、yomiyasu、utility-harness-measure、utility-session-profile) と、アプリの雛形づくりと設計の 3 本 (fullstack-app-builder、demo-site-builder、llm-feature-design)、ハーネスの動作確認用の utility-harness-smoke、スキルを作るための 2 本 (utility-create-skill、utility-reviewing-skills) |
 | subagent (5 本) | dev-impl-implementer、review-impl、review-bugfix、tech-investigation、動作確認用の harness-smoke-agent |
 | 規約 | `guidelines/core/` の tdd・implementation・verification・design・testing・commit・investigation・orchestration (スキルが使う部分) と `references/`、質問の形式 (`questions.md`)、`guidelines/backend/` の go・rust、`guidelines/frontend/react/` |
 | 配るスクリプト | `scripts/` の `check-ac-coverage.ts`・`mutate-check.ts` と各テスト |
@@ -40,7 +40,7 @@
 | 生成と導入の道具 | リポジトリの根の `tools/` の `build.ts`・`install.ts` と各テスト。配らない |
 | 文書 | リポジトリの根の `README.md` (規模ごとの入口の案内)、`LICENSE`、`LICENSE-yomiyasu` |
 
-dotfiles に残すもの: 個人用のスキル 33 本、fix-lsp-warnings、`guidelines/infra/`、hooks、`knowledge-profile.md`、statusline、各ランタイムの設定、グローバルの指示。
+dotfiles に残すもの: 個人用のスキル 31 本、fix-lsp-warnings、`guidelines/infra/`、hooks、`knowledge-profile.md`、statusline、各ランタイムの設定、グローバルの指示。
 
 ### 常に読み込んでいた規約の振り分け
 
@@ -58,6 +58,10 @@ dotfiles に残すもの: 個人用のスキル 33 本、fix-lsp-warnings、`gui
 決定: fullstack-app-builder・demo-site-builder・llm-feature-design も、このリポジトリに置く
 理由: demo-site-builder と llm-feature-design は、このリポジトリの規約 (tdd・design・testing・implementation) を読む。fullstack-app-builder は、dev-spec・dev-impl・workflow-commit へ引き渡す。demo-site-builder の付属スクリプトも実行する。dotfiles に残すと、dotfiles のスキルが clone の置き場所を絶対パスで読むことになる
 採らなかった案: llm-feature-design だけを移す (dotfiles に残る 2 本が、clone の生成物を絶対パスで読み続ける)
+
+決定: utility-create-skill と utility-reviewing-skills を、このリポジトリに置く
+理由: utility-create-skill は作成したスキルを utility-reviewing-skills でレビューし、そのチェックリストはベストプラクティスの更新に合わせて直す。作成の手順とレビューの基準を同じプラグインで管理できる。作成には Claude Code の skill-creator プラグインが要る
+採らなかった案: utility-create-skill だけを移す (チェックリストが dotfiles に残り、ベストプラクティスの更新を 2 つのリポジトリにまたがって行うことになる)
 
 demo-site-builder の付属スクリプト `assets/cf-issue-deploy-token.sh` は、Cloudflare のトークンを読む 1Password の項目の名前 (`Personal/Cloudflare Token`) を既定値に持つ。項目の名前は秘密の値ではなく、環境変数 `CF_TOKEN_1P_REF`・`CF_ACCOUNT_1P_REF` で上書きできるので、そのまま公開する。
 
@@ -267,7 +271,7 @@ sukuna は、設定したこのリポジトリを起動時に clone し、選ん
 | `src/opencode/plugin.ts` | OpenCode に、写した先の `opencode/` の `skills/` と `agents/` を実体のパスで登録するプラグイン | このリポジトリ (`tools/build.ts` が `opencode/` に写す) | OpenCode |
 | `tools/install.ts` | 端末の各ランタイムに生成物を登録する導入スクリプト | このリポジトリ | 開発者、ほかの利用者 |
 | `<HARNESS_ROOT>` | スキル・subagent・規約の中のパスの起点になる、読み込まれているランタイムのディレクトリの絶対パス。subagent には依頼の本文の `HARNESS_ROOT=` の行で渡す | スキル (自分の置き場所から求める) | スキル・subagent・規約を読むエージェント |
-| `guidelines/core/questions.md` | 判断を求めるときの質問の形式 | collaboration.md から移す | dev-impl、dev-feat-spec、dev-triage、dev-bugfix、workflow-doc-write、utility-harness-measure、utility-library-research |
+| `guidelines/core/questions.md` | 判断を求めるときの質問の形式 | collaboration.md から移す | dev-impl、dev-feat-spec、dev-triage、dev-bugfix、workflow-doc-write、utility-harness-measure、utility-library-research、utility-create-skill、utility-reviewing-skills、commit、design、implementation |
 
 ## 未解決の論点
 
@@ -281,10 +285,10 @@ sukuna は、設定したこのリポジトリを起動時に clone し、選ん
 | Claude Code はローカルのディレクトリを marketplace にでき、git のリポジトリならコミットから版を決める (`version` があればそれを使う) | 同「plugins/install」「plugins/loading」 | 2026-12-09 |
 | Agent SDK は `plugins: [{ type: "local", path }]` で実行ごとにプラグインを渡せる。`settings` の値は flag の層に入り、単一の値はユーザー設定より優先される | 同「agent-sdk/plugins」「agent-sdk/typescript」「agent-sdk/configuration」 | 2026-12-09 |
 | Agent SDK の `settings` で `enabledPlugins` の 1 キーを `false` にすると、そのプラグインは読み込まれない。`plugins` で同じ名前のプラグインを渡すと、無効にしなくても渡した方だけが読み込まれる | Agent SDK 0.3.332 の `query()` の init のメッセージの `plugins` | 2026-12-09 |
-| rulesync 50.0.0 は、このリポジトリのスキル 15 本と subagent 3 本を、本文を変えずに Claude Code のプラグイン・Codex のプラグインと TOML・OpenCode・dsh の形式に生成する。スキルの付属ファイルと実行権も写す。dsh の subagent と、スキルの外のファイル (`guidelines/` など) は出さない | リポジトリの写しを `rulesync import` で取り込み、`rulesync generate` の出力を元と diff で比べた | 2026-12-16 |
+| rulesync 50.0.0 は、確認した当時のスキル 15 本と subagent 3 本を、本文を変えずに Claude Code のプラグイン・Codex のプラグインと TOML・OpenCode・dsh の形式に生成する。スキルの付属ファイルと実行権も写す。dsh の subagent と、スキルの外のファイル (`guidelines/` など) は出さない | リポジトリの写しを `rulesync import` で取り込み、`rulesync generate` の出力を元と diff で比べた | 2026-12-16 |
 | rulesync はランタイム別の節の値をそのランタイムの出力にだけ写し、ほかのランタイムの値へ読み替えない。本文を置き換える機能は無い | rulesync 50.0.0 の `src/features/subagents/codexcli-subagent.ts` と docs・src の検索 | 2026-12-16 |
 | rulesync は `--input-roots src` で `src/skills/` と `src/subagents/` を原本として読み、`npm:rulesync@50.0.0` として Deno から動く。プラグイン向けの出力先は、あらかじめ作っておく必要がある | 写しで `deno run -A npm:rulesync@50.0.0 generate --input-roots src --targets claudecode-plugin --output-roots ./claude` を実行 | 2026-12-16 |
-| rulesync は frontmatter を厳密な YAML として読み、`description` に引用符なしの「語: 」があるファイルの取り込みに失敗する。今の原本では `agents/dev-impl-implementer.md`・`skills/dev-impl-quick/SKILL.md`・`skills/utility-doc-audit/SKILL.md` が当たる | js-yaml で全 18 ファイルを読んだ | 2026-12-16 |
+| rulesync は frontmatter を厳密な YAML として読み、`description` に引用符なしの「語: 」があるファイルの取り込みに失敗する。確認した当時の原本 (全 18 ファイル) では `agents/dev-impl-implementer.md`・`skills/dev-impl-quick/SKILL.md`・`skills/utility-doc-audit/SKILL.md` が当たった | js-yaml で全 18 ファイルを読んだ | 2026-12-16 |
 | Claude Code は `claude plugin marketplace update` だけでは入っているプラグインの版を変えず、`claude plugin update <プラグイン>` で marketplace の新しい `version` に入れ替える | `CLAUDE_CONFIG_DIR` を一時ディレクトリに向け、ローカルの git リポジトリの marketplace で `version` を上げて実行した (Claude Code 2.1.347。GitHub の marketplace と起動時の自動更新は試していない) | 2026-12-17 |
 | Codex 0.178.0 のプラグインの定義の項目は `name`・`version`・`description`・`keywords`・`skills`・`mcpServers`・`hooks`・`interface`・`extensions` で、subagent の項目は無い | Codex の実行ファイルの文字列 (`RawPluginManifest`) | 2026-12-16 |
 | Codex は `.agents/plugins/marketplace.json` と `.claude-plugin/marketplace.json` が両方あるとき、前者の plugin の source を使う | 一時的な `CODEX_HOME` に、2 つが別のディレクトリを指す marketplace を `codex plugin marketplace add` で足して入れた | 2026-12-16 |
