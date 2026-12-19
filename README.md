@@ -15,7 +15,7 @@
 | **M: 単発の機能追加・リファクタ (対話しながら)** | plan mode → そのまま実装                                                | スキル不要。メインループ直営 TDD。まとまったテスト差分を書いたら完了前に `review-impl` を自分で起動する                                                                                                                                                                                                                                                                                                           |
 | **S: バグ修正・typo**                            | 直接依頼                                                                | スキル不要。規約は `src/guidelines/core/` にある                                                                                                                                                                                                                                                                                                                                |
 
-**既存のプロダクトで issue から進める機能追加とバグ修正**は、規模ではなく issue の状態のラベルで入口が決まる。未整理は `/dev-triage`、`needs-design` は `/dev-feat-spec`、`ready` は `/dev-impl` で、設計 PR への指摘は `/dev-feat-spec <PR 番号>` で直させる。どれも人が手元で 1 つずつ起動する (issue 番号を渡すとその 1 件だけを扱う)。ラベルは各スキルが前提の確認で用意する。設計 PR か修正方針を承認したら、人が issue に `ready` を付けてから `/dev-impl` を起動する。`/dev-impl` は担当の印で取り合わないので同時に動かしてよいが、`/dev-triage` と `/dev-feat-spec` は同じリポジトリで同時に動かさない。状態の定義は `dev-triage/references/issue-states.md` にある。
+**既存のプロダクトで issue から進める機能追加とバグ修正**は、規模ではなく issue の状態のラベルで入口が決まる。未整理は `/dev-triage`、`needs-design` は `/dev-feat-spec`、`ready` は `/dev-impl` で、設計 PR への指摘は `/dev-feat-spec <PR 番号>` で直させる。どれも人が手元で 1 つずつ起動する (issue 番号を渡すとその 1 件だけを扱う)。ラベルは各スキルが前提の確認で用意する。設計 PR か修正方針を承認したら、人が issue に `ready` を付けてから `/dev-impl` を起動する。`/dev-impl` は担当の印で取り合わないので同時に動かしてよいが、`/dev-triage` と `/dev-feat-spec` は同じリポジトリで同時に動かさない。状態の定義は `dev-triage/references/issue-states.md` にある。原因が未特定の不具合と、設計書・契約と実挙動のずれが疑われる不具合は、ラベルに関わらず `/dev-bugfix <症状の文 | issue 番号>` で再現の固定から根本原因まで調べる (設計の穴や要件の誤りと分かったときは止まり、開発者の判断を待つ)。
 
 横断ユーティリティ: `/workflow-review` (手動レビュー) / `/workflow-commit` (コミット) / `/workflow-debate` (壁打ち) / `/workflow-create-pr` (PR 作成。`--draft` で Draft) / `/workflow-design-notes` (設計の壁打ち台帳 → dev-spec 互換 docs へ落とし込み)。
 
@@ -75,7 +75,7 @@
 ```text
 src/                   # 原本。手で直すのはここだけ
 ├── skills/            # スキル (1 スキル 1 ディレクトリ。rulesync の形式)
-├── subagents/         # subagent (dev-impl-implementer・review-impl・tech-investigation。rulesync の形式)
+├── subagents/         # subagent (dev-impl-implementer・review-impl・review-bugfix・tech-investigation。rulesync の形式)
 ├── guidelines/        # 規約 (core・backend・frontend)
 ├── scripts/           # スキルと subagent が実行する deno のスクリプト
 └── opencode/plugin.ts # OpenCode にスキルと subagent を登録するプラグイン
@@ -92,7 +92,7 @@ docs/DESIGN.md         # 構成と配り方の設計
 
 > **命名規則**: Claude Code がディレクトリ名をスキル識別子として使うので、その制約に合わせてフラット構造にする。
 >
-> - `dev-*` — 開発フローの 2 大ループ (設計 / 実装) + 軽量実装ループ + 整理と機能追加の設計
+> - `dev-*` — 開発フローの 2 大ループ (設計 / 実装) + 軽量実装ループ + 整理と機能追加の設計 + バグ修正
 > - `workflow-*` — 横断ユーティリティ (レビュー / コミット / PR / 壁打ち / 文書)
 > - `utility-*` — 単発のユーティリティ
 
@@ -105,9 +105,10 @@ docs/DESIGN.md         # 構成と配り方の設計
 | -------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | dev-spec (設計ループ)                                          | セッション継承 (最上位 tier 推奨)                                | 検証器が人間しかいないため、生成側を賢くする                                                                                                                                                           |
 | dev-spec のフェーズ 8・9 のチェック subagent (general-purpose) | `model: opus` (呼び出し時明示)                                   | 検証器は実行器より下げない                                                                                                                                                                             |
-| dev-impl / dev-impl-quick                                      | `model: opus` (frontmatter)                                      | 実装の質がそのまま成果物の質になるため実行器を下げない                                                                                                                                                 |
+| dev-impl / dev-impl-quick / dev-bugfix                        | `model: opus` (frontmatter)                                      | 実装の質がそのまま成果物の質になるため実行器を下げない                                                                                                                                                 |
 | dev-impl-implementer subagent                                  | `model: opus` (frontmatter + 呼び出し時明示)                     | 実行器                                                                                                                                                                                                 |
 | review-impl subagent (統合レビュワー)                          | `model: opus` (frontmatter + 呼び出し時明示)                     | 検証器は実行器より下げない。**呼び出し時の明示を忘れないこと**。model 未指定は frontmatter ではなく親のセッションモデルを継承するため、frontmatter は防御にならない (機械ゲートは無いので自律遵守する) |
+| review-bugfix subagent (バグ修正の検査役)                      | `model: opus` (frontmatter + 呼び出し時明示)                     | 検証器は実行器より下げない。呼び出し時の明示を忘れないこと (review-impl と同じ)                                                                                                                       |
 | tech-investigation subagent (dev-spec のフェーズ 5)            | `model: opus` (frontmatter + 呼び出し時明示)                     | 「何をどこまで検証すれば行けると言えるか」を自分で設計する探索的な調査                                                                                                                                 |
 | コミット実行・巨大出力のテスト実行                             | `model: haiku` (subagent)                                        | 機械実行。`src/guidelines/core/orchestration.md`「委譲の判断」                                                                                                                                        |
 | workflow-create-pr                                             | `model: haiku` (frontmatter。ユーザーが直接起動したときだけ効く) | dev-impl からは Skill ツール経由で起動されるので、dev-impl の opus とコンテキストで動く。非対話モードが差分の全文を読まず本文を生成し直さないのは、dev-impl のコンテキストを差分で埋めないため         |
@@ -146,7 +147,8 @@ git index を共有する操作 (コミット) は並列化できないので親
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tech-investigation`   | `dev-spec` のフェーズ 5 (PoC 検証、並列 fan-out)                                                                                            |
 | `dev-impl-implementer` | `dev-impl` Step 2.2 (`mode: implement`) / Step 2.3 (`mode: fix`)、いずれもモデル: opus を明示。`tools` に `Agent` を持たない葉              |
-| `review-impl`          | `dev-impl` Step 2.3 (focus: all) / `dev-impl-quick` ステップ 4 (focus: tests) / `workflow-review` (focus: all)。いずれもモデル: opus を明示 |
+| `review-impl`          | `dev-impl` Step 2.3 (focus: all) / `dev-impl-quick` ステップ 4 (focus: tests) / `dev-bugfix` 手順 8 (focus: all) / `workflow-review` (focus: all)。いずれもモデル: opus を明示 |
+| `review-bugfix`        | `dev-bugfix` 手順 8 (`review-impl` と並列に起動)。モデル: opus を明示 |
 
 ## スキル一覧
 
@@ -161,6 +163,7 @@ git index を共有する操作 (コミット) は並列化できないので親
 | [dev-impl-quick](./src/skills/dev-impl-quick/) | 軽量実装ループ。依頼文をタスク分解 → 1 件ずつ直営 TDD → テストゲート → review-impl (focus: tests、モデル: opus を明示) → タスク単位 commit                                                                                                                                                                                                                                                                                                                                                                                                                            | 依頼文または簡易タスクリスト (docs 不要)                                                   | タスク単位のコミット                                                                                                                                                         |
 | [dev-triage](./src/skills/dev-triage/) | issue の整理ループ。状態のラベルが無い open の issue を質問せずに整理する。種別のラベルを確かめ、11 観点で採点して本文に `## 優先度` を書き、`tracking` / `needs-human` / `needs-design` のどれかを付ける。状態・着手可能の基準・優先度の定義の正本を references に持ち、リポジトリに `docs/ISSUE_TRIAGE.md` があればそちらを優先する |
 | [dev-feat-spec](./src/skills/dev-feat-spec/) | 機能追加の設計ループ。`needs-design` の issue を質問せずに設計し、設計書の変更が要るものは設計 PR (`Design-for: #N`、仮定と確認点) を、要らないものは issue に修正方針を出して `design-review` にする。人の判断が要るものは `needs-human` で止める。人が承認して `ready` を付けると、`/dev-impl` に渡る。`/dev-feat-spec <PR 番号>` で人の指摘を受けて直す |
+| [dev-bugfix](./src/skills/dev-bugfix/) | バグ修正ループ。症状の文または issue 番号を入力に、症状の固定と再現 → 根本原因の調査 → 設計との突き合わせ → 影響と修正範囲 → 修正へ進むかの判断 → TDD での修正 → 再発防止 → review-bugfix と review-impl (focus: all) の並列検査 → 検証 → `workflow-create-pr` で PR 作成 (merge はしない)。原因が未特定の不具合や、設計書・契約と実挙動のずれが疑われる不具合に使う。設計の穴・要件の誤り・契約の変更・複数機能にまたがる修正・データ修復が要るときは、期待挙動の案を添えて止まる | 症状の文または issue 番号 | 診断サマリ入りの PR (issue 番号から始めたときは issue に診断サマリをコメント) |
 
 dev-spec の各フェーズ手順書は [dev-spec/references/](./src/skills/dev-spec/references/) にある (user-story / ui-sketch / usecase-description / feasibility-check / **poc-verification** / design-doc / feature-doc / issue-template)。
 
