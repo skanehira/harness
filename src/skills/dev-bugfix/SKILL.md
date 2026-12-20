@@ -5,8 +5,10 @@ description: >-
   影響と修正範囲 → 修正へ進むかの判断 → TDD での根本原因の修正 → 再発防止 → review-bugfix と review-impl
   の並列検査 → 検証 → PR 作成までを進める。原因が未特定の不具合や、設計書・契約と実挙動のずれが疑われる
   不具合に使う。原因が自明な 1 ファイルの修正は dev-impl-quick、issue 化済みの設計変更は dev-feat-spec に任せる。
-  人が手元で `/dev-bugfix <症状の文 | issue 番号>` で起動する。設計の穴・要件の誤り・契約の変更・複数機能に
-  またがる修正・データ修復が要ると分かったときは、期待挙動の案を添えて止まり、開発者の判断を待つ。
+  人が手元で `/dev-bugfix <症状の文 | issue 番号>` で起動する。設計の穴・要件の誤り・設計書や契約の変更・
+  複数機能にまたがる修正・データ修復が要ると分かったときは、修正に入らず、期待挙動の案を添えて止まる。
+  設計が必要なときは `/dev-feat-spec` に渡す。PR は `workflow-create-pr` スキルで作り、UI に触れる修正では
+  実画面の証跡のスクリーンショットを残す。
 targets:
   - '*'
 claudecode:
@@ -36,6 +38,7 @@ frontmatter の `model` は、開発者が `/dev-bugfix` を直接入力して�
 
 - 使う: 原因が未特定の不具合、または設計書・契約と実挙動のずれが疑われる不具合
 - 使わない: 原因が自明な 1 ファイルの修正 (`/dev-impl-quick`)、issue 化済みの設計変更 (`/dev-feat-spec`)、typo の修正
+- 設計の穴・要件の誤り・設計書や受け入れ基準の変更が要るものは、このスキルでは修正せず `/dev-feat-spec` に渡す
 
 ## 入力と起動
 
@@ -77,6 +80,7 @@ DIAGNOSIS="$SCRATCH/diagnosis.md"
 - 設計書: `docs/design/DESIGN.md`、`docs/design/features/` の関連する設計書、`docs/design/USECASES.md` / `docs/design/USER_STORIES.md` (あれば)
 - 受け入れ基準、既存のテスト、関連するコード
 - 規約: `<HARNESS_ROOT>/guidelines/core/investigation.md` (手順 2 で必ず Read)、`tdd.md`・`testing.md`・`implementation.md`・`verification.md`・`commit.md`
+- 証跡: UI に触れる修正では `<HARNESS_ROOT>/skills/workflow-create-pr/references/evidence.md`
 - issue 番号から始めたときは、issue の本文とコメント
 
 プロジェクトの規約と設計書がこのスキルの記述と食い違うときは、プロジェクトの規約と設計書を優先する。
@@ -142,7 +146,7 @@ DIAGNOSIS="$SCRATCH/diagnosis.md"
 
 それ以外 (設計の穴・要件の誤り・契約の変更・複数機能にまたがる・データ修復が要る) は、修正に入る前に止まる。`$DIAGNOSIS` の症状・根本原因・分類・影響と、期待挙動の案を添えて開発者の判断を待つ。案は推奨を先頭に A / B / C で並べ、選ぶと何が起きるかを 1 行ずつ添える (`<HARNESS_ROOT>/guidelines/core/questions.md`)。
 
-止まったときは、修正のコードは書かず、コミットも PR も issue へのコメントもしない。開発者が期待挙動を決めたら、その決定を `$DIAGNOSIS` に追記して手順 6 へ進む。設計書の変更が要る場合は `/dev-feat-spec` に渡す。
+止まったときは、修正のコードは書かず、コミットも PR も issue へのコメントもしない。設計書・受け入れ基準・契約の変更や、期待挙動そのものを決める議論が要る場合は、このスキルでは修正も設計書の変更もせず、`/dev-feat-spec` に渡す。開発者が期待挙動を決めても、設計書の変更を伴うなら同じである。このスキルで手順 6 へ進むのは、実装の逸脱だけを直すと決まったとき (設計を変えずに済むとき) に限る。
 
 ### 6. 修正 (TDD)
 
@@ -227,7 +231,7 @@ report_path: <SCRATCH>/review-impl-r1.json
 
 - `high` も `medium` も無ければ手順 9 へ進む
 - 修正後、`$SCRATCH/tree-r2.txt` に tree を記録し直す (上のコマンドの出力先だけを変える)
-- `review-bugfix` や `review-impl` の指摘で、手順 3 の分類が誤っていたと分かった (設計の穴・要件の誤りなど) ときは、修正を続けず手順 5 に戻って止まる
+- `review-bugfix` や `review-impl` の指摘で、手順 3 の分類が誤っていたと分かった (設計の穴・要件の誤りなど) ときは、修正を続けず手順 5 に戻って止まる。設計の判断が要るなら `/dev-feat-spec` に渡す
 
 #### r2: 再検査
 
@@ -249,7 +253,7 @@ report_path: <SCRATCH>/review-bugfix-r2.json   # review-impl は review-impl-r2.
 
 最後の変更 (レビュー指摘の修正を含む) の後に、プロジェクトの検証コマンドを `$WT` で流す。コマンドは `$WT` の `docs/design/DESIGN.md`「開発・検証コマンド」とプロジェクトの規約から決め、全テスト・lint・型検査・フォーマット検査を 1 巡する。出力が巨大な検証は `<HARNESS_ROOT>/guidelines/core/orchestration.md`「委譲の判断」に従って haiku に実行だけを委譲し、終了コードとログを自分で確かめる。判定は `<HARNESS_ROOT>/guidelines/core/verification.md` に従い、終了コード・落ちたテスト・警告を確認する。
 
-UI に触れる修正では、実画面でも確かめる。dev server とブラウザ (または Playwright) で変更した画面を操作し、変更の核になる表示と操作が期待どおりで、コンソールエラーが増えていないことを確かめる。実画面で検査できない範囲があるときは、その範囲と理由を完了報告に書く。
+UI に触れる修正では、実画面でも確かめる。dev server とブラウザ (または Playwright) で変更した画面を操作し、変更の核になる表示と操作が期待どおりで、コンソールエラーが増えていないことを確かめる。このとき、変更の核になる表示と操作の前後のスクリーンショットを `$SCRATCH/evidence/screens/` に残し、`<HARNESS_ROOT>/skills/workflow-create-pr/references/evidence.md` の形で `$SCRATCH/evidence/manifest.json` を作る。E2E に `capture()` があるプロジェクトでは `E2E_EVIDENCE_DIR` を指定して golden path の spec から撮り、無ければ Playwright などで撮る。撮った画像を開き、写っていることを確かめる。UI の変更が無いときは `screens` と `api` を空にし、`note` に理由を書いた manifest を作る。実画面で検査できない範囲があるときは、その範囲と理由を完了報告に書く。
 
 #### コミットと PR
 
@@ -273,10 +277,10 @@ UI に触れる修正では、実画面でも確かめる。dev server とブラ
 <どの確認がどの条件を検査していなかったか、入れた対策 1 つと変異検証の結果、または対策が要らない理由>
 ```
 
-3. Skill ツールで `workflow-create-pr` を次の引数で起動する (非対話モード)。
+3. PR は必ず Skill ツールで `workflow-create-pr` を起動して作る。`gh pr create` を直接打たない。`--evidence` に手順 9 で作った `$SCRATCH/evidence/manifest.json` を渡し、次の引数で起動する (非対話モード)。
 
 ```
---yes --repo <REPO_SLUG> --repo-dir <WT> --base <DEFAULT> --head <ブランチ名> --title "🐛 fix: [BEHAVIORAL] <症状を要約した平叙文>" --body-file <SCRATCH>/pr-body.md
+--yes --repo <REPO_SLUG> --repo-dir <WT> --base <DEFAULT> --head <ブランチ名> --title "🐛 fix: [BEHAVIORAL] <症状を要約した平叙文>" --body-file <SCRATCH>/pr-body.md --evidence <SCRATCH>/evidence/manifest.json
 ```
 
 最終行が `PR_CREATED <url>` / `PR_UPDATED <url>` なら次へ進む。`PR_FAILED` なら理由を読み、引数の誤りや紐づけの不足は直して 1 回だけ再起動する。直せなければ止まって報告する。**merge はしない。**
@@ -300,7 +304,9 @@ UI に触れる修正では、実画面でも確かめる。dev server とブラ
 - 根本原因の連鎖に一次証跡がある
 - 同じ原因の経路を一覧にし、直した・別 issue・直さない理由を書いた
 - 再発防止のゲートと対策、または対策が要らない理由を書いた
+- 設計の判断が要る不具合は `/dev-feat-spec` に渡し、このスキルで設計書を書き換えていない
 - `review-bugfix` と `review-impl` を通し、プロジェクトの検証コマンドが通った
+- UI に触れる修正では実画面の証跡のスクリーンショットを残し、`workflow-create-pr` に `--evidence` で渡して PR を作った
 - PR に診断の 5 項目がある
 
 ## 関連
@@ -309,4 +315,4 @@ UI に触れる修正では、実画面でも確かめる。dev server とブラ
 - `dev-impl-quick`: 原因が自明な 1 ファイルの修正を扱う
 - `review-bugfix` (subagent): 診断と修正の検査役
 - `review-impl` (subagent): 統合レビュワー
-- `workflow-create-pr`: PR の作成
+- `workflow-create-pr`: PR の作成と証跡 (`--evidence`) の添付
