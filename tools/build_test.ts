@@ -83,7 +83,7 @@ async function fixtureRepo(): Promise<string> {
   await writeFile(join(root, "src/skills/dev-impl/SKILL.md"), "---\nname: dev-impl\ndescription: 実装\n---\n本文\n");
   await writeFile(join(root, "src/subagents/review-impl.md"), reviewImpl);
   await writeFile(join(root, "src/guidelines/core/tdd.md"), "tdd\n");
-  await writeFile(join(root, "src/scripts/mutate-check.ts"), "export {};\n");
+  await writeFile(join(root, "src/scripts/check-ac-coverage.ts"), "export {};\n");
   await writeFile(join(root, "src/opencode/plugin.ts"), "export default {};\n");
   await writeFile(join(root, "src/opencode/plugin_test.ts"), "test\n");
   await writeFile(join(root, "LICENSE"), "MIT\n");
@@ -129,7 +129,7 @@ async function listFiles(dir: string, prefix = ""): Promise<string[]> {
 Deno.test("build_writes_each_runtime_directory_with_copies_and_manifests", async () => {
   const root = await fixtureRepo();
   await build(root, fakeRulesync);
-  const common = ["LICENSE", "LICENSE-yomiyasu", "guidelines/core/tdd.md", "scripts/mutate-check.ts"];
+  const common = ["LICENSE", "LICENSE-yomiyasu", "guidelines/core/tdd.md", "scripts/check-ac-coverage.ts"];
   assertEquals(
     await listFiles(join(root, "claude")),
     [...common, ".claude-plugin/plugin.json", "agents/review-impl.md", "skills/dev-impl/SKILL.md"].sort(),
