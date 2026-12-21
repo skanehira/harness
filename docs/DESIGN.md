@@ -35,7 +35,7 @@
 | スキル (23 本) | 開発の流れの 17 本 (dev-spec、dev-feat-spec、dev-triage、dev-impl、dev-impl-quick、dev-bugfix、workflow-commit、workflow-create-pr、workflow-review、workflow-debate、workflow-design-notes、workflow-doc-write、utility-doc-audit、utility-library-research、yomiyasu、utility-harness-measure、utility-session-profile) と、アプリの雛形づくりと設計の 3 本 (fullstack-app-builder、demo-site-builder、llm-feature-design)、ハーネスの動作確認用の utility-harness-smoke、スキルを作るための 2 本 (utility-create-skill、utility-reviewing-skills) |
 | subagent (5 本) | dev-impl-implementer、review-impl、review-bugfix、tech-investigation、動作確認用の harness-smoke-agent |
 | 規約 | `guidelines/core/` の tdd・implementation・verification・design・testing・commit・investigation・orchestration (スキルが使う部分) と `references/`、質問の形式 (`questions.md`)、`guidelines/backend/` の go・rust、`guidelines/frontend/react/` |
-| 配るスクリプト | `scripts/` の `check-ac-coverage.ts`・`mutate-check.ts` と各テスト |
+| 配るスクリプト | `scripts/` の `check-ac-coverage.ts` とそのテスト |
 | OpenCode の読み込み用のプラグイン | `opencode/plugin.ts` |
 | 生成と導入の道具 | リポジトリの根の `tools/` の `build.ts`・`install.ts` と各テスト。配らない |
 | 文書 | リポジトリの根の `README.md` (規模ごとの入口の案内)、`LICENSE`、`LICENSE-yomiyasu` |
@@ -253,7 +253,7 @@ sukuna は、設定したこのリポジトリを起動時に clone し、選ん
 
 ## 依存
 
-- deno: `tools/` と `scripts/` の TypeScript を動かす。dev-spec が `check-ac-coverage.ts` を、dev-impl-implementer・review-impl・dev-bugfix・review-bugfix が `mutate-check.ts` を使う。`tools/build.ts` は rulesync を `npm:rulesync@<版>` として Deno から動かすので、Node.js は要らない
+- deno: `tools/` と `scripts/` の TypeScript を動かす。dev-spec が `check-ac-coverage.ts` を使う。`tools/build.ts` は rulesync を `npm:rulesync@<版>` として Deno から動かすので、Node.js は要らない
 - python3: workflow-doc-write の検査と yomiyasu のリンターが使う
 
 ## 用語・成果物一覧

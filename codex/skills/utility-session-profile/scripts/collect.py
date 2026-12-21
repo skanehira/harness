@@ -24,7 +24,7 @@ PROJECTS = os.path.expanduser("~/.claude/projects")
 # Bash コマンドの分類。上から順に最初に当たったものを採る (e2e は test より先)。
 COMMAND_CATEGORIES = [
     ("e2e", re.compile(r"test:e2e|playwright")),
-    ("mutation", re.compile(r"mutate-check|mutate[-_.]|mut-\w")),
+    ("mutation", re.compile(r"mutate-check|mutate[-_.]|mut-\w|stryker run|run mutation")),
     ("test", re.compile(r"\bvitest\b|\bpytest\b|\bjest\b|test:worker|\bgo test\b|cargo test|npm test|vp test")),
     ("check", re.compile(r"\blint\b|\bfmt\b|\btsc\b|type-?check|check:ui|vp check|\bruff\b|\beslint\b")),
     ("build", re.compile(r"\bbuild\b|\bcompile\b")),

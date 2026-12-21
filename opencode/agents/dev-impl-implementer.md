@@ -93,7 +93,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
 
 | 変更の種類 | 追加で行うこと |
 | --- | --- |
-| 分岐・条件を足した | その分岐をわざと壊して、テストが落ちるか確かめる (`<HARNESS_ROOT>/scripts/mutate-check.ts --root <repo_dir>`)。表のすべての組を通すことを確かめるモデルベースのテストがある遷移の関数は除く |
+| 分岐・条件を足した | 分岐の両側を通るテストがあり、両側で違う期待値を確かめているかを読んで確かめる。表のすべての組を通すことを確かめるモデルベースのテストがある遷移の関数は除く |
 | 文言・翻訳のキーを足した/変えた | 日本語と英語の両方、その文言を出す画面のテスト、消したキーが残っていないか |
 | 監査ログ・保存する列を足した | 追加した列をすべてテストで固定する (1 列だけでなく、同じ形の列をすべて)。列ごとに 1 行にし、ほかの入力とは掛け合わせない |
 | ロール・権限を足した/変えた | すべてのロールについて、許可と拒否の両方をテストで固定する。ロールと許可・拒否の組ごとに 1 行にし、ほかの入力とは掛け合わせない |
@@ -132,7 +132,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
 1. `findings_path` の JSON を Read し、`severity` が `high` と `medium` の指摘をすべて直す。`decision` (人が決める) と `preexisting` (issue にまとめる)、**`adjudication` か `handed_over_to` のキーを持つ finding は対象外** (`adjudication` は親が誤検出と裁定済みか親が直接直したもの、`handed_over_to` は後の issue に引き継いだもの)
    - `high` から先に直す。直すと green に戻せないときは、その修正だけを戻し、`findings_result` に `not_fixed` と理由を書いて次へ進む
    - 直した finding と直せなかった finding を、1 件ずつ `findings_result` に書く
-2. **各 finding の `fix_hint` に従って直す。** `fix_hint.sites` に並ぶ箇所をすべて直し、`fix_hint.risks` に書かれたものが壊れていないかをテストで確かめる。直した箇所は `findings_result` の `sites_fixed` に並べる。`fix_hint.approach` が直し方の選択肢を並べているときは、推奨の案か設計の方針に合う案を 1 つ選び、選んだ案と理由を `design_decisions` に書く。「要らないテスト」の指摘で既存のテストや行を消すときは、`<HARNESS_ROOT>/agents/review-impl.md`「テストの弱体化」が弱体化に数えない削除に当たる形で消し、その確かめを自分でも `mutate-check.ts` で行って、結果を `note` に書く。`approach` と違う直し方をとるときは、`deviation` に、とった直し方と `approach` をとらなかった理由を書く。`sites` の一部を直さないときも、`deviation` に理由を書く
+2. **各 finding の `fix_hint` に従って直す。** `fix_hint.sites` に並ぶ箇所をすべて直し、`fix_hint.risks` に書かれたものが壊れていないかをテストで確かめる。直した箇所は `findings_result` の `sites_fixed` に並べる。`fix_hint.approach` が直し方の選択肢を並べているときは、推奨の案か設計の方針に合う案を 1 つ選び、選んだ案と理由を `design_decisions` に書く。「要らないテスト」の指摘で既存のテストや行を消すときは、`<HARNESS_ROOT>/agents/review-impl.md`「テストの弱体化」が弱体化に数えない削除に当たる形で消し、重なるテストの `<file>:<line>` を `note` に書く。見つける不具合が無いことを理由に消すときは、その理由を書く。`approach` と違う直し方をとるときは、`deviation` に、とった直し方と `approach` をとらなかった理由を書く。`sites` の一部を直さないときも、`deviation` に理由を書く
 3. 指摘に無いリファクタ・機能追加・「ついでの改善」をしない (親が修正の差分を再レビューするため、指摘外の差分はレビュー範囲を無駄に広げる)
 4. 修正のたびにテストを再実行し green を保つ
 5. `category: test-weakening` の finding は**自分で直さない**。実装を止めて `status: escalate`, `reason: test_weakening_suspected` で報告する (テストの弱体化を実装者自身に直させると骨抜きの温床になるため、裁定は親が行う)
@@ -198,7 +198,7 @@ dev-impl の 1 issue を実装する葉の agent。**実装とテストだけ**�
       "new_behavior": "<何をテストで固定したか>",
       "removed_behavior": "<既存テストへの影響・直した設計書やガイド>",
       "touched_specs": "<触った仕様と、その検査>",
-      "new_branches": "<増えた分岐・値・列・ロール・エラーと、わざと壊して落ちるかの確認>"
+      "new_branches": "<増えた分岐・値・列・ロール・エラーと、両側を通るテストと期待値を読んで確かめた結果>"
     },
     "other": [],
     "comments": { "removed": 0, "kept": [{ "at": "<パス>:<行番号>", "kind": "legal|external|api|link|directive|not_added", "why": "<当てはまる理由の一句>" }] },

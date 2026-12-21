@@ -254,7 +254,7 @@ git -C "$WT" checkout -- . && git -C "$WT" clean -fd
 ```
 
 - **ポート**: 並列のときは、スロット番号から決めて渡す (worktree セットアップ手順の基準ポート + s × 10)。implementer には起動時の `port` の行で渡し (2.2 と 2.3 の fix)、並列度 1 では `port` の行ごと省く。Haiku に委譲する検証では、プロジェクトの worktree セットアップ手順が定める形でコマンドに含める (モデル方針「Haiku への委譲」)
-- **待ち方**: subagent を起動したら、その issue の subagent の完了だけを待つ。並列で走る他の issue の subagent の起動とは並列でよく、他の issue の進行は待たない
+- **待ち方**: subagent を起動したら、その issue の subagent の完了だけを待つ。並列で走る他の issue の subagent の起動とは並列でよく、他の issue の進行は待たない。レビュワーの報告のファイルは、完了の通知を受けてから読む。ファイルがあっても、通知の前には読まない。通知の前に修正を始めると、検査中のレビュワーが変わった作業ツリーを読み、指摘が遅れて届く
 - merge した issue の worktree は、`merge-pr.sh --worktree "$WT"` (2.4 手順 4) が消す。駐車 (2.6) した issue の worktree は、WIP を push したうえで `git -C "$REPO_DIR" worktree remove "$WT"` で削除する (残すと、次回の再開で `issue-<N>` のブランチを checkout できない)。どちらでも消せずに残ったものは、Step 3 の手順 3 の後片付けが拾う
 
 ### 2.1 着手
@@ -340,6 +340,7 @@ evidence_dir: <SCRATCH>/evidence-<N>
 | ファイル | 中身 |
 | --- | --- |
 | `<SCRATCH>/tree-<N>-r<k>.txt` | r<k> を起動する時点の作業ツリーの tree の SHA |
+| `<SCRATCH>/mutation-<N>-r<k>.txt` | r<k> の前に流した変異テストの出力 (下記「変異テスト」) |
 | `<SCRATCH>/r1part-<N>-<g>.json` | r1 の受け持ち `<g>` のレビュワーの JSON (`g` は 1 から) |
 | `<SCRATCH>/review-<N>-r<k>.json` | r<k> の JSON。r1 は受け持ちごとの JSON を親がまとめたもの |
 | `<SCRATCH>/impl-<N>-fix<k>.json` | fix<k> の implementer の報告 |
@@ -356,6 +357,13 @@ idx=$(mktemp) \
 ```
 
 r<k> (k ≥ 2) の修正の差分は、`tree-<N>-r<k-1>.txt` と `tree-<N>-r<k>.txt` の差分である。
+
+#### 変異テスト
+
+**各周回のレビューを起動する前に、プロジェクトの変異テストを 1 回だけ流す。** 流すのは、`docs/design/DESIGN.md`「開発・検証コマンド」に、基準から変えた行だけを変異させるコマンドがあるときだけである。そのコマンドは、コミットしていない変更も対象にするものに限る。レビューはコミットの前に行うためである。`tree-<N>-r<k>.txt` を記録した後に、`$WORK_DIR` で流す。基準には `BASE_SHA` を渡し、出力を `<SCRATCH>/mutation-<N>-r<k>.txt` に保存する。時間がかかるので、2.4 の検証と同じくバックグラウンドで流し、終わるのを待つ。流した後に `git -C "$WORK_DIR" status --porcelain` が流す前と同じであることを確かめる。保存したパスは、その周回のすべてのレビュワーに `mutation_report_path` で渡す。
+
+- 親が 1 回だけ流すのは、並列のレビュワーが同じ報告のファイルを取り合わないようにするためと、同じ実行を重ねないためである
+- コマンドが無いプロジェクトと、出力に変異の判定が無いとき (起動や最初のテストの失敗) は、`mutation_report_path` の行を省く。レビュワーは変異の結果を使わずに検査する。テストが落ちなかった変異があって終了コードが 0 でないだけなら、失敗に数えない
 
 #### r1: 受け持ちに分けて並列に起動する
 
@@ -379,6 +387,7 @@ issue_number: <N>
 focus: all
 scope_files: <その組のファイル。1 行に 1 つ>
 primary: <1 組目なら true、それ以外は false>
+mutation_report_path: <SCRATCH>/mutation-<N>-r1.txt
 report_path: <SCRATCH>/r1part-<N>-<g>.json
 ```
 
@@ -412,6 +421,7 @@ focus: all
 previous_findings_path: <SCRATCH>/review-<N>-r<k-1>.json
 fix_from_tree: <tree-<N>-r<k-1>.txt の SHA>
 fix_to_tree: <tree-<N>-r<k>.txt の SHA>
+mutation_report_path: <SCRATCH>/mutation-<N>-r<k>.txt
 report_path: <SCRATCH>/review-<N>-r<k>.json
 ```
 
@@ -423,6 +433,7 @@ report_path: <SCRATCH>/review-<N>-r<k>.json
 
 - `tests_run: false`。ただし、受け持ちにテストのファイルが 1 つも無い `primary: false` のレビュワーは除く
 - UI に触れる差分なのに、`primary: true` のレビュワーの `e2e` が理由の無い `skipped`
+- `mutation_report_path` を渡したのに `mutation_report` が `none` か `unreadable(...)`
 - `previous_findings_path` を渡したのに `previous_findings` が `none` (検査項目 5 の未実施) または `unreadable(...)` (パスの渡し間違い。この場合はパスを直して再実行する)
 - `coverage.scanned` と `coverage.unscanned` のファイルを合わせたものが、受け持ちと過不足なく一致しない。受け持ちは、r1 では渡した `scope_files` (省いたときは差分の全ファイル) で、r2 以降では修正の差分のファイル (`git -C "$WORK_DIR" diff --name-only <fix_from_tree> <fix_to_tree>`) と前ラウンドの `coverage.unscanned` のファイルを合わせたものである。`unscanned` の `at` は `<file>` か `<file>:<要素>` で、最初の `:` より前をファイルとして扱う。受け持ちの外のファイルを指す `unscanned` は、照合から外す
 
