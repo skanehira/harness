@@ -254,7 +254,16 @@ report_path: <SCRATCH>/review-bugfix-r2.json   # review-impl は review-impl-r2.
 
 最後の変更 (レビュー指摘の修正を含む) の後に、プロジェクトの検証コマンドを `$WT` で流す。コマンドは `$WT` の `docs/design/DESIGN.md`「開発・検証コマンド」とプロジェクトの規約から決め、全テスト・lint・型検査・フォーマット検査を 1 巡する。出力が巨大な検証は `<HARNESS_ROOT>/guidelines/core/orchestration.md`「委譲の判断」に従って haiku に実行だけを委譲し、終了コードとログを自分で確かめる。判定は `<HARNESS_ROOT>/guidelines/core/verification.md` に従い、終了コード・落ちたテスト・警告を確認する。
 
-UI に触れる修正では、実画面でも確かめる。dev server とブラウザ (または Playwright) で変更した画面を操作し、変更の核になる表示と操作が期待どおりで、コンソールエラーが増えていないことを確かめる。このとき、変更の核になる表示と操作の前後のスクリーンショットを `$SCRATCH/evidence/screens/` に残し、`<HARNESS_ROOT>/skills/workflow-create-pr/references/evidence.md` の形で `$SCRATCH/evidence/manifest.json` を作る。E2E に `capture()` があるプロジェクトでは `E2E_EVIDENCE_DIR` を指定して golden path の spec から撮り、無ければ Playwright などで撮る。撮った画像を開き、写っていることを確かめる。UI の変更が無いときは `screens` と `api` を空にし、`note` に理由を書いた manifest を作る。実画面で検査できない範囲があるときは、その範囲と理由を完了報告に書く。
+UI に触れる修正では、実画面でも確かめる。dev server とブラウザ (`chrome-devtools` MCP または Playwright) で変更した画面を操作し、変更の核になる表示と操作が期待どおりで、コンソールエラーが増えていないことを確かめる。このとき、変更の核になる表示と操作の前後のスクリーンショットを `$SCRATCH/evidence/screens/` に残し、`<HARNESS_ROOT>/skills/workflow-create-pr/references/evidence.md` の形で `$SCRATCH/evidence/manifest.json` を作る。E2E に `capture()` があるプロジェクトでは `E2E_EVIDENCE_DIR` を指定して golden path の spec から撮り、無ければ Playwright などで撮る。撮った画像を開き、写っていることを確かめる。UI の変更が無いときは `screens` と `api` を空にし、`note` に理由を書いた manifest を作る。実画面で検査できない範囲があるときは、その範囲と理由を完了報告に書く。
+
+#### 片付ける
+
+検証で起動した dev server と、`chrome-devtools` MCP のブラウザを片付ける。承認を待つ間も起動したままにしない。
+
+- dev server は、自分が起動したプロセスだけを止める
+- ページは `list_pages` で開いているものを確かめ、最後の 1 枚を残して `close_page` で閉じる。最後の 1 枚は `close_page` で閉じられない
+- ブラウザ本体は MCP サーバーが持つ。`--idleTimeout` を設定している環境では、ツールを呼ばない時間が過ぎると閉じて、次に使うときに開き直る
+- Playwright のブラウザは、テストの終了で閉じる
 
 #### 承認を求める
 
@@ -311,7 +320,7 @@ CI が失敗したとき、上限を過ぎても終わらないとき、merge �
 3. 既知の残骸: 別 issue にするもの、直さない理由を付けたもの、確かめきれなかった範囲
 4. 次の判断: 設計変更や別 issue の扱いで判断が要るものがあれば、推奨と背景を添える
 
-最後に、後片付けの結果と、merge の前に止まって `$WT` を残した場合はそのパスを書く。
+最後に、後片付けの結果 (止めた dev server、閉じたページ、閉じられずに残ったページ) と、merge の前に止まって `$WT` を残した場合はそのパスを書く。
 
 ## 修正完了の条件
 
@@ -323,6 +332,7 @@ CI が失敗したとき、上限を過ぎても終わらないとき、merge �
 - 設計の判断が要る不具合は `/dev-feat-spec` に渡し、このスキルで設計書を書き換えていない
 - `review-bugfix` と `review-impl` を通し、プロジェクトの検証コマンドが通った
 - UI に触れる修正では実画面の証跡のスクリーンショットを残し、`workflow-create-pr` に `--evidence` で渡して PR を作った
+- UI に触れる修正では、検証で起動した dev server と `chrome-devtools` MCP のページを片付けた
 - 開発者の承認を得てから PR を作成し、CI があれば pass を待って merge した
 - PR に診断の 5 項目がある
 
