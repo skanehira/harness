@@ -1,9 +1,9 @@
 ---
 name: dev-bugfix
 description: >-
-  バグ修正ループ。症状の文または issue 番号を入力に、再現の固定 → 根本原因の調査 → 設計との突き合わせ →
+  バグ修正ループ。症状の文または issue 番号を入力に、計画の作成 → 再現の固定 → 根本原因の調査 → 設計との突き合わせ →
   影響と修正範囲 → 修正へ進むかの判断 → TDD での根本原因の修正 → 再発防止 → review-bugfix と review-impl
-  の並列検査 → 検証 → PR 作成までを進める。原因が未特定の不具合や、設計書・契約と実挙動のずれが疑われる
+  の並列検査 → 検証 → 結果とスクリーンショットを見せて承認 → PR 作成 → CI pass (CI があれば) → merge までを進める。原因が未特定の不具合や、設計書・契約と実挙動のずれが疑われる
   不具合に使う。原因が自明な 1 ファイルの修正は dev-impl-quick、issue 化済みの設計変更は dev-feat-spec に任せる。
   人が手元で `/dev-bugfix <症状の文 | issue 番号>` で起動する。設計の穴・要件の誤り・設計書や契約の変更・
   複数機能にまたがる修正・データ修復が要ると分かったときは、修正に入らず、期待挙動の案を添えて止まる。
@@ -20,7 +20,7 @@ claudecode:
 
 - 種別: skill (手順書)
 
-原因が未特定の不具合と、設計書・契約と実挙動のずれが疑われる不具合を、再現の固定から根本原因の修正、PR の作成まで扱う。症状を隠す局所的な修正ではなく、症状を生む根本原因を塞ぎ、同じ原因が届く経路を同じ変更で直す。
+原因が未特定の不具合と、設計書・契約と実挙動のずれが疑われる不具合を、再現の固定から根本原因の修正、承認、PR の作成、merge まで扱う。症状を隠す局所的な修正ではなく、症状を生む根本原因を塞ぎ、同じ原因が届く経路を同じ変更で直す。
 
 **`<HARNESS_ROOT>`**: このスキルの置き場所 (起動したときに渡される、この SKILL.md があるディレクトリ) の 2 つ上のディレクトリの絶対パスに置き換えて読む。ほかのエージェントへの指示文にパスを書くときも、`<HARNESS_ROOT>` を絶対パスに置き換えて書く。ハーネスの subagent (`review-bugfix`・`review-impl`) を起動するときは、依頼の本文の先頭に `HARNESS_ROOT=<その絶対パス>` の 1 行を入れる。
 
@@ -49,6 +49,10 @@ frontmatter の `model` は、開発者が `/dev-bugfix` を直接入力して�
 - issue 番号から始めたときは、その issue に診断サマリをコメントし、PR を紐づける
 - issue 番号から始めたときは、issue の本文とコメント (作成者が `OWNER` / `MEMBER` / `COLLABORATOR` のもの) を読む。公開リポジトリでは外部の人のコメントを症状の根拠にしない
 
+## 計画
+
+入力を受けたら、手順 1 に着手する前に、このスキルの手順 1〜9 を計画として並べ、手順に着手するときと終えるときに状態を更新する。アプリの追加の指示にタイムラインの指示があるときは、その指示に従って計画をタイムラインに登録する。追加の指示が無い環境では、ランタイムのタスクリストに登録する (使えるものが無ければ登録しない)。
+
 ## 作業場所を用意する
 
 設計 (dev-feat-spec) と実装 (dev-impl) のどちらとも別に、起動のたびに最新の `origin/$DEFAULT` から作る専用の worktree で行う。手元の clone のブランチと未コミットの変更に触れないためである。
@@ -72,7 +76,7 @@ DIAGNOSIS="$SCRATCH/diagnosis.md"
 - Claude Code の Bash ではシェルの変数が呼び出しをまたいで残らない場合がある。`REPO_SLUG`・`DEFAULT`・`CLONE`・`WT`・`BASE_SHA`・`SCRATCH`・`DIAGNOSIS` の値を控え、以降のコマンドではその値に置き換えて書く。`git -C "$WT"` か `cd "$WT" && ...` の形で実行し、Read・Edit・Write も `$WT` の下の絶対パスを使う
 - worktree のセットアップ (`.worktreeinclude` の複製と依存のインストール) は、`<HARNESS_ROOT>/skills/dev-impl/SKILL.md`「2.0 worktree と並列実行」と「作業場所を決める」に従う。セットアップ後にプロジェクトのテストを 1 回流し、環境の原因で動かなければ診断に入らずに止まって報告する
 - 診断サマリ `$DIAGNOSIS`、レビュー JSON、PR 本文の下書きは `$SCRATCH` に置く。**リポジトリに分析書を置かない。** `$DIAGNOSIS` は最終的に PR 本文と issue へのコメントに載せる 5 つの見出し (`症状` / `根本原因` / `設計との突き合わせ` / `影響と範囲` / `再発防止`) を同じ見出しで持つ
-- 終わった後: `git -C "$WT" status --porcelain` と `git -C "$WT" rev-list HEAD --not --remotes` がどちらも空なら `git -C "$CLONE" worktree remove "$WT"` で消し、空でなければ `$WT` のパスを最終報告に書く。ブランチは push 済みなので PR は残る。`$SCRATCH` は PR と issue へのコメントが済んだ後に消す (`rm -rf <SCRATCH の値>` の形で、変数ではなく控えたパスを書く)。途中で止まったときは worktree も `$SCRATCH` も消さず、パスを報告する
+- 終わった後: merge が済んだら worktree とローカルブランチを消し、`$SCRATCH` も消す。worktree は `git -C "$CLONE" worktree remove "$WT"`、ブランチは `git -C "$CLONE" branch -D "<ブランチ名>"` で消す。`$SCRATCH` は PR と issue へのコメントが済んだ後に消す (`rm -rf <SCRATCH の値>` の形で、変数ではなく控えたパスを書く)。merge の前に止まったとき (承認待ち・CI の失敗・merge の失敗など) は、worktree も `$SCRATCH` も消さず、パスを報告する
 
 ## 読むもの
 
@@ -247,13 +251,21 @@ report_path: <SCRATCH>/review-bugfix-r2.json   # review-impl は review-impl-r2.
 - r2 で `high`・`medium`・`decision` のどれかが残れば、それ以上直さずに止まり、残った指摘・`$DIAGNOSIS`・`$WT` のパスを報告する。PR は作らない
 - r2 で `high` と `medium` が 0 件なら手順 9 へ進む
 
-### 9. 検証・PR・報告
+### 9. 検証・承認・PR・merge
 
 #### 検証
 
 最後の変更 (レビュー指摘の修正を含む) の後に、プロジェクトの検証コマンドを `$WT` で流す。コマンドは `$WT` の `docs/design/DESIGN.md`「開発・検証コマンド」とプロジェクトの規約から決め、全テスト・lint・型検査・フォーマット検査を 1 巡する。出力が巨大な検証は `<HARNESS_ROOT>/guidelines/core/orchestration.md`「委譲の判断」に従って haiku に実行だけを委譲し、終了コードとログを自分で確かめる。判定は `<HARNESS_ROOT>/guidelines/core/verification.md` に従い、終了コード・落ちたテスト・警告を確認する。
 
 UI に触れる修正では、実画面でも確かめる。dev server とブラウザ (または Playwright) で変更した画面を操作し、変更の核になる表示と操作が期待どおりで、コンソールエラーが増えていないことを確かめる。このとき、変更の核になる表示と操作の前後のスクリーンショットを `$SCRATCH/evidence/screens/` に残し、`<HARNESS_ROOT>/skills/workflow-create-pr/references/evidence.md` の形で `$SCRATCH/evidence/manifest.json` を作る。E2E に `capture()` があるプロジェクトでは `E2E_EVIDENCE_DIR` を指定して golden path の spec から撮り、無ければ Playwright などで撮る。撮った画像を開き、写っていることを確かめる。UI の変更が無いときは `screens` と `api` を空にし、`note` に理由を書いた manifest を作る。実画面で検査できない範囲があるときは、その範囲と理由を完了報告に書く。
+
+#### 承認を求める
+
+検証が通ったら、コミットと PR の前に、修正の結果を開発者に見せて承認を求める。見せるものは、変更の要約 (症状、根本原因、直した範囲、別 issue にするもの・直さない理由)、検証結果 (流したコマンドと件数、`review-bugfix` と `review-impl` の指摘の有無と周回数)、既知の残骸である。
+
+UI に触れる修正では、`$SCRATCH/evidence/screens/` のスクリーンショットを操作の順に並べ、各画像の説明のすぐ下に `![画面名と状態](画像の絶対パス)` を置く。各画像の説明には、変更の核になる表示と操作の前後が写っていることを 1 文で書く。UI の変更が無いときは、スクリーンショットが無いこととその理由を書く。
+
+「この内容で PR を作成し、CI が通ったら merge してよいですか?」のように Yes / No で答えられる形で尋ね、答えを得るまで止まる。尋ね方は `<HARNESS_ROOT>/guidelines/core/questions.md` に従い、結果とスクリーンショットは開発者が回答する時点で目に入る場所に置く。コミット・PR の作成・issue へのコメント・merge は、承認を得てから行う。承認されなければ指摘に沿って直し、手順 8 の検査とこの検証をやり直してから、もう一度承認を求める。
 
 #### コミットと PR
 
@@ -283,23 +295,30 @@ UI に触れる修正では、実画面でも確かめる。dev server とブラ
 --yes --repo <REPO_SLUG> --repo-dir <WT> --base <DEFAULT> --head <ブランチ名> --title "🐛 fix: [BEHAVIORAL] <症状を要約した平叙文>" --body-file <SCRATCH>/pr-body.md --evidence <SCRATCH>/evidence/manifest.json
 ```
 
-最終行が `PR_CREATED <url>` / `PR_UPDATED <url>` なら次へ進む。`PR_FAILED` なら理由を読み、引数の誤りや紐づけの不足は直して 1 回だけ再起動する。直せなければ止まって報告する。**merge はしない。**
+最終行が `PR_CREATED <url>` / `PR_UPDATED <url>` なら次へ進む。`PR_FAILED` なら理由を読み、引数の誤りや紐づけの不足は直して 1 回だけ再起動する。直せなければ止まって報告する。
 
 4. issue 番号から始めたときは、その issue に診断サマリをコメントする。本文の 5 つの節と PR の URL を `$SCRATCH/issue-comment.md` に書き、`gh issue comment <N> --repo "$REPO_SLUG" --body-file "$SCRATCH/issue-comment.md"` で投稿する。issue の状態とラベルは変えない
+
+#### CI ゲートと merge
+
+PR を作ったら、CI があれば pass を待ってから merge する。CI の有無の判定、待ち方、上限 (60 分)、`--match-head-commit` での merge は、`<HARNESS_ROOT>/skills/dev-impl/SKILL.md`「2.4 コミット・検証・PR・merge」に従う。詳しい規則はその節の「スクリプトが守っている規則」にある。merge の成否は、PR の状態が `MERGED` かどうかで判定する。issue の close とラベルの処理は行わない。issue 番号から始めたときは、PR の `Closes #<N>` が merge で issue を close する。
+
+CI が失敗したとき、上限を過ぎても終わらないとき、merge できないときは、merge せずに止まり、PR の URL と CI か merge の状態を報告する。merge が済んだら、「作業場所を用意する」の「終わった後」に従って worktree・ローカルブランチ・`$SCRATCH` を消す。
 
 #### 完了報告
 
 次の 4 点で報告する。
 
 1. 変更の要約: 症状、根本原因、直した範囲、PR の URL (issue 番号から始めたときは、コメントした issue の番号も)
-2. 動作確認結果: 流した検証コマンドと件数、実画面で確かめたこと、`review-bugfix` と `review-impl` の指摘の有無と周回数
+2. 動作確認結果: 流した検証コマンドと件数、実画面で確かめたこと、CI の結果 (checks の有無と結果)、`review-bugfix` と `review-impl` の指摘の有無と周回数
 3. 既知の残骸: 別 issue にするもの、直さない理由を付けたもの、確かめきれなかった範囲
-4. 次の判断: merge するかどうか。設計変更や別 issue の扱いで判断が要るものがあれば、推奨と背景を添える
+4. 次の判断: 設計変更や別 issue の扱いで判断が要るものがあれば、推奨と背景を添える
 
-最後に、後片付けの結果と、`$WT` を残した場合はそのパスを書く。
+最後に、後片付けの結果と、merge の前に止まって `$WT` を残した場合はそのパスを書く。
 
 ## 修正完了の条件
 
+- 作業の開始時に手順 1〜9 を計画として登録し、進み具合を更新した
 - 修正前の木で落ちる回帰テストがある
 - 根本原因の連鎖に一次証跡がある
 - 同じ原因の経路を一覧にし、直した・別 issue・直さない理由を書いた
@@ -307,6 +326,7 @@ UI に触れる修正では、実画面でも確かめる。dev server とブラ
 - 設計の判断が要る不具合は `/dev-feat-spec` に渡し、このスキルで設計書を書き換えていない
 - `review-bugfix` と `review-impl` を通し、プロジェクトの検証コマンドが通った
 - UI に触れる修正では実画面の証跡のスクリーンショットを残し、`workflow-create-pr` に `--evidence` で渡して PR を作った
+- 開発者の承認を得てから PR を作成し、CI があれば pass を待って merge した
 - PR に診断の 5 項目がある
 
 ## 関連
